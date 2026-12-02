@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_tokens.dart';
+import 'app_components.dart';
 
 class AdminContent extends StatelessWidget {
   const AdminContent({required this.child, super.key});
@@ -179,56 +180,16 @@ class StatusBadge extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final (background, foreground, icon) = switch (status) {
-      AdminStatusKind.pending => (
-        scheme.secondaryContainer,
-        scheme.onSecondaryContainer,
-        Icons.schedule,
-      ),
-      AdminStatusKind.approved || AdminStatusKind.verified => (
-        scheme.tertiaryContainer,
-        scheme.onTertiaryContainer,
-        Icons.verified_outlined,
-      ),
-      AdminStatusKind.rejected => (
-        scheme.errorContainer,
-        scheme.onErrorContainer,
-        Icons.cancel_outlined,
-      ),
-      AdminStatusKind.unverified => (
-        scheme.surfaceContainerHighest,
-        scheme.onSurfaceVariant,
-        Icons.help_outline,
-      ),
-    };
-    return Semantics(
-      label: label,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.xxs,
-        ),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: AppLayout.statusIconSize, color: foreground),
-            const SizedBox(width: AppSpacing.xxs),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: foreground, fontWeight: FontWeight.w600),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AppStatusBadge(
+    status: switch (status) {
+      AdminStatusKind.pending => AppStatusKind.pending,
+      AdminStatusKind.approved => AppStatusKind.approved,
+      AdminStatusKind.rejected => AppStatusKind.rejected,
+      AdminStatusKind.verified => AppStatusKind.verified,
+      AdminStatusKind.unverified => AppStatusKind.unverified,
+    },
+    label: label,
+  );
 }
 
 class RoleBadge extends StatelessWidget {
@@ -287,48 +248,79 @@ class ReasonDialog {
     required String cancelLabel,
     required String confirmLabel,
     required String requiredMessage,
-  }) async {
-    final controller = TextEditingController();
-    String? validationMessage;
-    final result = await showDialog<String>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(title),
-          scrollable: true,
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            maxLength: 500,
-            maxLines: 3,
-            decoration: InputDecoration(
-              labelText: label,
-              errorText: validationMessage,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(cancelLabel),
-            ),
-            FilledButton(
-              onPressed: () {
-                final reason = controller.text.trim();
-                if (reason.isEmpty) {
-                  setDialogState(() => validationMessage = requiredMessage);
-                  return;
-                }
-                Navigator.pop(context, reason);
-              },
-              child: Text(confirmLabel),
-            ),
-          ],
-        ),
-      ),
-    );
-    controller.dispose();
-    return result;
+  }) => showDialog<String>(
+    context: context,
+    builder: (context) => _ReasonDialog(
+      title: title,
+      label: label,
+      cancelLabel: cancelLabel,
+      confirmLabel: confirmLabel,
+      requiredMessage: requiredMessage,
+    ),
+  );
+}
+
+class _ReasonDialog extends StatefulWidget {
+  const _ReasonDialog({
+    required this.title,
+    required this.label,
+    required this.cancelLabel,
+    required this.confirmLabel,
+    required this.requiredMessage,
+  });
+
+  final String title;
+  final String label;
+  final String cancelLabel;
+  final String confirmLabel;
+  final String requiredMessage;
+
+  @override
+  State<_ReasonDialog> createState() => _ReasonDialogState();
+}
+
+class _ReasonDialogState extends State<_ReasonDialog> {
+  final _controller = TextEditingController();
+  String? _validationMessage;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    scrollable: true,
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      maxLength: 500,
+      maxLines: 3,
+      decoration: InputDecoration(
+        labelText: widget.label,
+        errorText: _validationMessage,
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(widget.cancelLabel),
+      ),
+      FilledButton(
+        onPressed: () {
+          final reason = _controller.text.trim();
+          if (reason.isEmpty) {
+            setState(() => _validationMessage = widget.requiredMessage);
+            return;
+          }
+          Navigator.pop(context, reason);
+        },
+        child: Text(widget.confirmLabel),
+      ),
+    ],
+  );
 }
 
 class AdminEmptyState extends StatelessWidget {

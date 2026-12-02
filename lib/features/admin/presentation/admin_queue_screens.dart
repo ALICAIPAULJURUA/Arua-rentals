@@ -214,6 +214,10 @@ class _RoleRequestCard extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             RoleBadge(label: request.requestedRole.name),
+            StatusBadge(
+              status: AdminStatusKind.pending,
+              label: 'Pending review',
+            ),
             Text('${AdminCopy.date}: ${_formatDate(request.createdAt)}'),
           ],
         ),

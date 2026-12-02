@@ -14,6 +14,7 @@ import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/listings/presentation/provider_listings_screen.dart';
 import '../../features/listings/presentation/public_listings_screen.dart';
 import '../../features/listings/presentation/listing_detail_screen.dart';
+import '../../features/listings/data/listing.dart';
 import '../../features/favorites/presentation/favorites_screen.dart';
 import '../../features/chat/presentation/chat_inbox_screen.dart';
 import '../../features/chat/presentation/chat_room_screen.dart';
@@ -34,6 +35,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final path = state.matchedLocation;
       final isPublicPath =
           path == '/' ||
+          path == '/explore' ||
+          path == '/services' ||
           (state.pathParameters.containsKey('id') &&
               path.startsWith('/listing/'));
       final isAuthPath = const {
@@ -59,9 +62,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             : _loadingLocation(state.uri.toString());
       }
       if (authState.hasError) {
-        return isPublicPath || isAuthPath
-            ? null
-            : _loginLocation(state.uri.toString());
+        return isPublicPath || isAuthPath ? null : '/profile-error';
       }
 
       final authUser = authState.value;
@@ -70,24 +71,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return _loginLocation(state.uri.toString());
       }
 
-      if (isAuthPath) {
-        if (path == '/register' && ref.read(registrationInProgressProvider)) {
-          return null;
-        }
-        return _safeRedirect(state.uri.queryParameters['redirect']) ??
-            _landingPath(ref);
-      }
-
       final userState = ref.read(currentAppUserProvider);
       if (userState.isLoading) {
-        if (isPublicPath) return null;
-        return path == '/loading'
-            ? null
-            : _loadingLocation(state.uri.toString());
+        if (isPublicPath ||
+            (path == '/register' && ref.read(registrationInProgressProvider))) {
+          return null;
+        }
+        final returnPath = isAuthPath
+            ? _safeRedirect(state.uri.queryParameters['redirect']) ?? '/'
+            : state.uri.toString();
+        return path == '/loading' ? null : _loadingLocation(returnPath);
       }
       if (userState.hasError || userState.value == null) {
-        if (path == '/admin') return '/access-denied';
-        if (isPublicPath) return null;
+        if (isPublicPath && !isAuthPath) return null;
         return path == '/profile-error' ? null : '/profile-error';
       }
 
@@ -96,11 +92,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         if (isPublicPath || path == '/account-disabled') return null;
         return '/account-disabled';
       }
+      if (isAuthPath) {
+        if (path == '/register' && ref.read(registrationInProgressProvider)) {
+          return null;
+        }
+        return _safeRedirectForUser(
+              state.uri.queryParameters['redirect'],
+              user,
+            ) ??
+            _landingPathFor(user);
+      }
       if (path == '/account-disabled' ||
           path == '/profile-error' ||
           path == '/reset-password' ||
           path == '/auth/callback') {
-        return _landingPath(ref);
+        return _landingPathFor(user);
       }
       final effectiveRole = effectiveRoleFor(
         user.role,
@@ -116,8 +122,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (isPublicPath) return null;
       if (path == '/home') return '/';
       if (path == '/loading') {
-        return _safeRedirect(state.uri.queryParameters['redirect']) ??
-            _landingPath(ref);
+        return _safeRedirectForUser(
+              state.uri.queryParameters['redirect'],
+              user,
+            ) ??
+            _landingPathFor(user);
       }
       if (path == '/') return null;
       if (path == '/provider' &&
@@ -142,6 +151,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/',
         pageBuilder: (context, state) =>
             _publicPage(state.pageKey, const PublicListingsScreen()),
+      ),
+      GoRoute(
+        path: '/explore',
+        pageBuilder: (context, state) => _publicPage(
+          state.pageKey,
+          const PublicListingsScreen(typeFilter: ListingType.property),
+        ),
+      ),
+      GoRoute(
+        path: '/services',
+        pageBuilder: (context, state) => _publicPage(
+          state.pageKey,
+          const PublicListingsScreen(typeFilter: ListingType.service),
+        ),
       ),
       GoRoute(
         path: '/listing/:id',
@@ -204,8 +227,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/chat/:roomId',
-        builder: (context, state) =>
-            ChatRoomScreen(roomId: state.pathParameters['roomId']!),
+        builder: (context, state) => ChatRoomScreen(
+          key: ValueKey(state.pathParameters['roomId']),
+          roomId: state.pathParameters['roomId']!,
+        ),
       ),
       GoRoute(
         path: '/admin',
@@ -234,10 +259,7 @@ CustomTransitionPage<void> _publicPage(LocalKey key, Widget child) =>
           FadeTransition(opacity: animation, child: child),
     );
 
-String _landingPath(Ref ref) {
-  final user = ref.read(currentAppUserProvider).asData?.value;
-  return user?.canAccessAdmin == true ? '/admin' : '/';
-}
+String _landingPathFor(AppUser user) => user.canAccessAdmin ? '/admin' : '/';
 
 String _loginLocation(String returnPath) =>
     Uri(path: '/login', queryParameters: {'redirect': returnPath}).toString();
@@ -256,6 +278,26 @@ String? _safeRedirect(String? value) {
     return null;
   }
   return value;
+}
+
+String? _safeRedirectForUser(String? value, AppUser user) {
+  final candidate = _safeRedirect(value);
+  if (candidate == null) return null;
+  final path = Uri.tryParse(candidate)?.path;
+  if (path == '/admin' && !user.canAccessAdmin) return null;
+  if (path == '/provider' &&
+      !canManageOwnListings(
+        user.role,
+        hasSuperAdminClaim: user.hasSuperAdminClaim,
+      )) {
+    return null;
+  }
+  if (path == '/access-denied' ||
+      path == '/profile-error' ||
+      path == '/account-disabled') {
+    return null;
+  }
+  return candidate;
 }
 
 class _RouterRefreshNotifier extends ChangeNotifier {

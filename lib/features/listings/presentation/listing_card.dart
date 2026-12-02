@@ -4,13 +4,14 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/ugx_formatter.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_components.dart';
 import '../../../core/widgets/app_network_image.dart';
 import '../data/listing.dart';
 import '../../favorites/presentation/favorite_button.dart';
 import 'listing_copy.dart';
 
-class ListingCard extends StatelessWidget {
-  const ListingCard({
+class ResponsiveListingCard extends StatelessWidget {
+  const ResponsiveListingCard({
     required this.listing,
     this.isSignedIn = false,
     this.enableHero = true,
@@ -65,61 +66,65 @@ class ListingCard extends StatelessWidget {
                     Positioned(
                       left: AppSpacing.xs,
                       bottom: AppSpacing.xs,
-                      child: _VerifiedBadge(),
+                      child: const AppVerifiedBadge(),
                     ),
                 ],
               ),
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      listing.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall,
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    listing.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    '${formatUgx(listing.priceUgx)} / ${_priceUnit(listing.priceUnit)}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: AppTheme.primaryTextColor,
+                      fontFamily: 'SpaceGrotesk',
+                      fontWeight: FontWeight.w700,
                     ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    '${listing.area}${listing.category.isEmpty ? '' : ' · ${listing.category}'}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                  if (listing.ratingCount > 0) ...[
                     const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      '${formatUgx(listing.priceUgx)} / ${_priceUnit(listing.priceUnit)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppTheme.primaryTextColor,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${listing.area} · ${listing.category}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                    if (listing.ratingCount > 0) ...[
-                      const SizedBox(height: AppSpacing.xxs),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.star,
-                            size: AppLayout.statusIconSize,
-                            color: colors.tertiary,
-                          ),
-                          const SizedBox(width: AppSpacing.xxs),
-                          Text(
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.star,
+                          size: AppLayout.statusIconSize,
+                          color: AppTheme.secondaryColor,
+                        ),
+                        const SizedBox(width: AppSpacing.xxs),
+                        Expanded(
+                          child: Text(
                             '${listing.ratingAvg.toStringAsFixed(1)} '
                             '(${listing.ratingCount})',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
           ],
@@ -136,35 +141,11 @@ class ListingCard extends StatelessWidget {
   };
 }
 
-class _VerifiedBadge extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xs,
-        vertical: AppSpacing.xxs,
-      ),
-      decoration: BoxDecoration(
-        color: colors.tertiaryContainer,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.verified_outlined,
-            size: AppLayout.statusIconSize,
-            color: colors.onTertiaryContainer,
-          ),
-          const SizedBox(width: AppSpacing.xxs),
-          Text(
-            ListingCopy.verified,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: colors.onTertiaryContainer),
-          ),
-        ],
-      ),
-    );
-  }
+class ListingCard extends ResponsiveListingCard {
+  const ListingCard({
+    required super.listing,
+    super.isSignedIn,
+    super.enableHero,
+    super.key,
+  });
 }

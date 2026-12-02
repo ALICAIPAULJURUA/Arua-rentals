@@ -110,15 +110,35 @@ abstract final class ListingCopy {
   static const chat = 'Chat';
   static const inbox = 'Messages';
   static const chatInboxError = 'Unable to load messages.';
+  static const chatInboxPageError = 'Could not load more conversations.';
   static const noChatsTitle = 'No conversations yet';
   static const noChatsMessage =
       'Start a conversation from a listing to find it here.';
+  static const chatNoMessagesYet = 'No messages yet';
+  static const chatToday = 'Today';
+  static const chatYesterday = 'Yesterday';
+  static const attachFile = 'Attach a file';
+  static const removeAttachment = 'Remove attachment';
+  static const downloadAttachment = 'Open attachment';
+  static const attachmentUploadProgress = 'Uploading attachment';
+  static const attachmentSizeError = 'Choose a file no larger than 20 MiB.';
+  static const attachmentTypeError =
+      'Choose a supported image or document file.';
+  static const attachmentReadError = 'Unable to read the selected file.';
+  static const attachmentSendFailed = 'Unable to send the attachment.';
+  static const attachmentDownloadFailed = 'Unable to open this attachment.';
+  static const attachmentReady = 'Ready to retry';
+  static const attachmentAlreadySent =
+      'This attachment was already sent and was kept.';
+  static const attachmentDeleteFailed =
+      'Unable to remove the pending attachment.';
   static const startConversation = 'Start the conversation';
   static const chatRoomError = 'This conversation is not available.';
   static const chatAccountError = 'Unable to load your account for messaging.';
   static const chatMessagesError = 'Unable to load messages.';
   static const chatHistoryRetry = 'Could not load message history. Retry';
   static const loadEarlierMessages = 'Load earlier messages';
+  static const loadMoreConversations = 'Load more conversations';
   static const chatReadFailed = 'Unable to update this conversation.';
   static const chatSendFailed = 'Unable to send the message.';
   static const messageFailedRetry = 'Message not sent.';
@@ -145,6 +165,8 @@ abstract final class ListingCopy {
   static const noFavoritesMessage =
       'Listings you save will appear here for easy access.';
   static const favoritesError = 'Unable to load saved listings.';
+  static const favoriteImageUnavailable =
+      'A saved listing image is unavailable.';
   static const loadMoreFavoritesFailed = 'Could not load more saved listings.';
   static const favoriteFailed = 'Unable to update saved listings.';
   static const listingUnavailable = 'Listing no longer available';

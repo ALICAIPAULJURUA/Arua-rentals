@@ -13,7 +13,7 @@ final favoriteStatusProvider = FutureProvider.family<bool, String>((
   ref,
   listingId,
 ) async {
-  final user = await ref.watch(supabaseAuthStateProvider.future);
+  final user = await watchCurrentAuthUser(ref);
   if (user == null) return false;
   return ref.watch(favoritesRepositoryProvider).isSaved(user.id, listingId);
 });
@@ -42,6 +42,7 @@ class FavoriteToggleController extends Notifier<Map<String, bool>> {
           .read(favoritesRepositoryProvider)
           .setSaved(user.id, listing, saved: saved);
       ref.invalidate(favoriteStatusProvider(listing.id));
+      ref.invalidate(favoritesPageProvider);
     } on Object {
       if (previous == null) {
         final next = Map<String, bool>.of(state)..remove(listing.id);
@@ -86,7 +87,7 @@ class FavoritesPageController extends AsyncNotifier<FavoritesPageState> {
 
   @override
   Future<FavoritesPageState> build() async {
-    final user = await ref.watch(supabaseAuthStateProvider.future);
+    final user = await watchCurrentAuthUser(ref);
     if (user == null) {
       throw const AppException('Sign in to view saved listings.');
     }

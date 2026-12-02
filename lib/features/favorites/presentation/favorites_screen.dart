@@ -57,66 +57,69 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
           title: const Text(ListingCopy.favorites),
         ),
         body: favorites.when(
-        loading: () => const LoadingView(),
-        error: (error, stackTrace) => ErrorView(
-          message: ListingCopy.favoritesError,
-          retryLabel: ListingCopy.retry,
-          onRetry: () => ref.read(favoritesPageProvider.notifier).refresh(),
-        ),
-        data: (state) {
-          if (state.items.isEmpty) {
-            return const EmptyView(
-              title: ListingCopy.noFavoritesTitle,
-              message: ListingCopy.noFavoritesMessage,
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () => ref.read(favoritesPageProvider.notifier).refresh(),
-            child: ListView.builder(
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(AppSpacing.md),
-              itemCount:
-                  state.items.length +
-                  (state.isLoadingMore || state.loadMoreError != null ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == state.items.length) {
-                  if (state.loadMoreError != null) {
-                    return TextButton.icon(
-                      onPressed: () =>
-                          ref.read(favoritesPageProvider.notifier).loadMore(),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text(ListingCopy.loadMoreFavoritesFailed),
-                    );
-                  }
-                  return const Padding(
-                    padding: EdgeInsets.all(AppSpacing.md),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                final favorite = state.items[index];
-                return _FavoriteTile(
-                  favorite: favorite,
-                  onRemove: () async {
-                    try {
-                      await ref
-                          .read(favoritesPageProvider.notifier)
-                          .remove(favorite);
-                    } on Object {
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(ListingCopy.favoriteFailed),
-                        ),
+          loading: () => const LoadingView(),
+          error: (error, stackTrace) => ErrorView(
+            message: ListingCopy.favoritesError,
+            retryLabel: ListingCopy.retry,
+            onRetry: () => ref.read(favoritesPageProvider.notifier).refresh(),
+          ),
+          data: (state) {
+            if (state.items.isEmpty) {
+              return const EmptyView(
+                title: ListingCopy.noFavoritesTitle,
+                message: ListingCopy.noFavoritesMessage,
+              );
+            }
+            return RefreshIndicator(
+              onRefresh: () =>
+                  ref.read(favoritesPageProvider.notifier).refresh(),
+              child: ListView.builder(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(AppSpacing.md),
+                itemCount:
+                    state.items.length +
+                    (state.isLoadingMore || state.loadMoreError != null
+                        ? 1
+                        : 0),
+                itemBuilder: (context, index) {
+                  if (index == state.items.length) {
+                    if (state.loadMoreError != null) {
+                      return TextButton.icon(
+                        onPressed: () =>
+                            ref.read(favoritesPageProvider.notifier).loadMore(),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text(ListingCopy.loadMoreFavoritesFailed),
                       );
                     }
-                  },
-                );
-              },
-            ),
-          );
-        },
-      ),
+                    return const Padding(
+                      padding: EdgeInsets.all(AppSpacing.md),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  final favorite = state.items[index];
+                  return _FavoriteTile(
+                    favorite: favorite,
+                    onRemove: () async {
+                      try {
+                        await ref
+                            .read(favoritesPageProvider.notifier)
+                            .remove(favorite);
+                      } on Object {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(ListingCopy.favoriteFailed),
+                          ),
+                        );
+                      }
+                    },
+                  );
+                },
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -151,9 +154,13 @@ class _FavoriteTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         subtitle: Text(
-          isAvailable
-              ? '${formatUgx(favorite.priceUgx)} · ${favorite.area}'
-              : favorite.title,
+          [
+            isAvailable
+                ? '${formatUgx(favorite.priceUgx)} · ${favorite.area}'
+                : favorite.title,
+            if (favorite.hasUnavailableImage)
+              ListingCopy.favoriteImageUnavailable,
+          ].join('\n'),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),

@@ -21,6 +21,13 @@ class AppNetworkImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (imageUrl.trim().isEmpty) {
+      return Semantics(
+        image: true,
+        label: semanticLabel,
+        child: _imageFallback(context),
+      );
+    }
     return Semantics(
       image: true,
       label: semanticLabel,

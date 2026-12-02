@@ -13,12 +13,26 @@ final supabaseAuthStateProvider = StreamProvider<supabase.User?>(
   (ref) => ref.watch(authRepositoryProvider).authStateChanges,
 );
 
+Future<supabase.User?> watchCurrentAuthUser(Ref ref) async {
+  final authState = ref.watch(supabaseAuthStateProvider);
+  if (authState.hasError) {
+    Error.throwWithStackTrace(
+      authState.error!,
+      authState.stackTrace ?? StackTrace.current,
+    );
+  }
+  if (authState.isLoading) {
+    return ref.watch(supabaseAuthStateProvider.future);
+  }
+  return authState.value;
+}
+
 final authEventProvider = StreamProvider<supabase.AuthState>(
   (ref) => ref.watch(authRepositoryProvider).authEvents,
 );
 
 final currentAppUserProvider = FutureProvider<AppUser?>((ref) async {
-  final authUser = await ref.watch(supabaseAuthStateProvider.future);
+  final authUser = await watchCurrentAuthUser(ref);
   if (authUser == null) return null;
   return ref.watch(authRepositoryProvider).loadOrCreateUser(authUser);
 });

@@ -30,6 +30,7 @@ abstract final class AdminCopy {
   static const imagePreview = 'Image preview';
   static const loadMore = 'Load more';
   static const overview = 'Overview';
+  static const analytics = 'Analytics';
   static const roleRequests = 'Role requests';
   static const users = 'Users';
   static const listings = 'Listings';
@@ -52,6 +53,10 @@ abstract final class AdminCopy {
   static const invalidProfile = 'Enter a name and valid Ugandan phone number.';
   static const grantAdminAccess = 'Grant administrator access';
   static const revokeAdminAccess = 'Revoke administrator access';
+  static const adminAccessGranted =
+      'Administrator access granted. The user must refresh their session or sign out and back in for the new access to take effect.';
+  static const adminAccessRevoked =
+      'Administrator access revoked. The user should refresh their session or sign out and back in.';
   static const name = 'Name';
   static const phone = 'Phone';
   static const role = 'Role';
@@ -77,6 +82,22 @@ abstract final class AdminCopy {
   static const pendingListings = 'Pending listings';
   static const approvedListings = 'Approved listings';
   static const rejectedListings = 'Rejected listings';
+  static const totalListings = 'Total listings';
+  static const platformAnalytics = 'Platform analytics';
+  static const platformAnalyticsSubtitle =
+      'Current account, listing, and configuration totals.';
+  static const noPlatformActivityTitle = 'No platform activity yet';
+  static const noPlatformActivityMessage =
+      'User and listing totals will appear here as the marketplace is used.';
+  static const platformTotals = 'Platform totals';
+  static const usersByRole = 'Users by role';
+  static const listingsByStatus = 'Listings by status';
+  static const platformConfiguration = 'Platform configuration';
+  static const activeCategories = 'Active categories';
+  static const activeAreas = 'Active areas';
+  static const platformManagement = 'Platform management';
+  static const manageCategoriesAndAreas = 'Manage categories and areas';
+  static const manageUsers = 'Manage users';
   static const phoneUnavailable = 'Phone not provided';
   static const unknownDate = 'Date unavailable';
   static const adminDataError =

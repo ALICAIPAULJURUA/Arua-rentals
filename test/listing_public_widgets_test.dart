@@ -75,6 +75,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Verified'), findsOneWidget);
   });
 
@@ -117,6 +119,8 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 500));
 
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Two-bedroom rental'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }

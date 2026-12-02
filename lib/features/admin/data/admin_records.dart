@@ -31,6 +31,44 @@ class AdminDashboardStats {
   final int rejectedListings;
 }
 
+class SuperAdminPlatformStats {
+  const SuperAdminPlatformStats({
+    required this.totalUsers,
+    required this.tenantUsers,
+    required this.landlordUsers,
+    required this.providerUsers,
+    required this.adminUsers,
+    required this.superAdminUsers,
+    required this.totalListings,
+    required this.pendingListings,
+    required this.approvedListings,
+    required this.rejectedListings,
+  });
+
+  final int totalUsers;
+  final int tenantUsers;
+  final int landlordUsers;
+  final int providerUsers;
+  final int adminUsers;
+  final int superAdminUsers;
+  final int totalListings;
+  final int pendingListings;
+  final int approvedListings;
+  final int rejectedListings;
+}
+
+class SuperAdminAnalyticsData {
+  const SuperAdminAnalyticsData({
+    required this.platform,
+    required this.activeCategories,
+    required this.activeAreas,
+  });
+
+  final SuperAdminPlatformStats platform;
+  final int activeCategories;
+  final int activeAreas;
+}
+
 class AdminRoleRequest {
   const AdminRoleRequest({
     required this.id,

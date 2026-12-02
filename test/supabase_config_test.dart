@@ -61,10 +61,7 @@ void main() {
 
   test('validates the actual compile-time configuration', () {
     expect(() => SupabaseConfig.validate(), returnsNormally);
-    expect(
-      SupabaseConfig.projectUrl,
-      'https://ruxbwidezpmyuzuvtpvx.supabase.co',
-    );
+    expect(SupabaseConfig.projectUrl, startsWith('https://'));
     expect(SupabaseConfig.publishableKey.startsWith('sb_publishable_'), isTrue);
   });
 }

@@ -12,6 +12,8 @@ class ListingsBrowseState {
     required this.area,
     required this.keyword,
     required this.sort,
+    this.type,
+    this.bedrooms,
     required this.hasMore,
     this.nextCursor,
     this.isLoadingMore = false,
@@ -23,6 +25,8 @@ class ListingsBrowseState {
   final String? area;
   final String? keyword;
   final ListingSort sort;
+  final ListingType? type;
+  final int? bedrooms;
   final bool hasMore;
   final ListingCursor? nextCursor;
   final bool isLoadingMore;
@@ -47,6 +51,8 @@ class ListingsBrowseController extends AsyncNotifier<ListingsBrowseState> {
     category: null,
     area: null,
     keyword: null,
+    type: null,
+    bedrooms: null,
     sort: ListingSort.newest,
   );
 
@@ -54,6 +60,8 @@ class ListingsBrowseController extends AsyncNotifier<ListingsBrowseState> {
     String? category,
     String? area,
     String? keyword,
+    ListingType? type,
+    int? bedrooms,
     ListingSort sort = ListingSort.newest,
   }) async {
     final generation = ++_requestGeneration;
@@ -63,6 +71,8 @@ class ListingsBrowseController extends AsyncNotifier<ListingsBrowseState> {
         category: category,
         area: area,
         keyword: keyword,
+        type: type,
+        bedrooms: bedrooms,
         sort: sort,
       );
       if (generation == _requestGeneration) state = AsyncData(next);
@@ -79,6 +89,8 @@ class ListingsBrowseController extends AsyncNotifier<ListingsBrowseState> {
       category: current?.category,
       area: current?.area,
       keyword: current?.keyword,
+      type: current?.type,
+      bedrooms: current?.bedrooms,
       sort: current?.sort ?? ListingSort.newest,
     );
   }
@@ -99,6 +111,8 @@ class ListingsBrowseController extends AsyncNotifier<ListingsBrowseState> {
         area: current.area,
         keyword: current.keyword,
         sort: current.sort,
+        type: current.type,
+        bedrooms: current.bedrooms,
         hasMore: current.hasMore,
         nextCursor: current.nextCursor,
         isLoadingMore: true,
@@ -113,6 +127,8 @@ class ListingsBrowseController extends AsyncNotifier<ListingsBrowseState> {
             category: current.category,
             area: current.area,
             keyword: current.keyword,
+            type: current.type,
+            bedrooms: current.bedrooms,
             sort: current.sort,
           );
       if (generation != _requestGeneration) return;
@@ -123,6 +139,8 @@ class ListingsBrowseController extends AsyncNotifier<ListingsBrowseState> {
           area: current.area,
           keyword: current.keyword,
           sort: current.sort,
+          type: current.type,
+          bedrooms: current.bedrooms,
           hasMore: page.nextCursor != null,
           nextCursor: page.nextCursor ?? current.nextCursor,
         ),
@@ -136,6 +154,8 @@ class ListingsBrowseController extends AsyncNotifier<ListingsBrowseState> {
           area: current.area,
           keyword: current.keyword,
           sort: current.sort,
+          type: current.type,
+          bedrooms: current.bedrooms,
           hasMore: current.hasMore,
           nextCursor: current.nextCursor,
           loadMoreError: error,
@@ -148,6 +168,8 @@ class ListingsBrowseController extends AsyncNotifier<ListingsBrowseState> {
     required String? category,
     required String? area,
     required String? keyword,
+    required ListingType? type,
+    required int? bedrooms,
     required ListingSort sort,
   }) async {
     final page = await ref
@@ -157,6 +179,8 @@ class ListingsBrowseController extends AsyncNotifier<ListingsBrowseState> {
           category: category,
           area: area,
           keyword: keyword,
+          type: type,
+          bedrooms: bedrooms,
           sort: sort,
         );
     return ListingsBrowseState(
@@ -165,6 +189,8 @@ class ListingsBrowseController extends AsyncNotifier<ListingsBrowseState> {
       area: area,
       keyword: keyword,
       sort: sort,
+      type: type,
+      bedrooms: bedrooms,
       hasMore: page.nextCursor != null,
       nextCursor: page.nextCursor,
     );

@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/ugx_formatter.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/admin_widgets.dart';
 import '../../../core/widgets/app_network_image.dart';
+import '../../../core/widgets/app_components.dart';
 import '../data/listing.dart';
 import '../data/supabase_listings_repository.dart';
 import 'listing_copy.dart';
@@ -187,6 +189,7 @@ class _AdminListingsScreenState extends ConsumerState<AdminListingsScreen> {
                       listing: listing,
                       isBusy: _busyId == listing.id,
                       onEdit: () => _openForm(listing),
+                      onReview: () => context.go('/listing/${listing.id}'),
                       onApprove: () => _approve(listing),
                       onReject: () => _reject(listing),
                       onDelete: () => _delete(listing),
@@ -356,6 +359,7 @@ class _AdminListingCard extends StatelessWidget {
     required this.listing,
     required this.isBusy,
     required this.onEdit,
+    required this.onReview,
     required this.onApprove,
     required this.onReject,
     required this.onDelete,
@@ -364,68 +368,100 @@ class _AdminListingCard extends StatelessWidget {
   final Listing listing;
   final bool isBusy;
   final VoidCallback onEdit;
+  final VoidCallback onReview;
   final VoidCallback onApprove;
   final VoidCallback onReject;
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: AppInsets.phonePage,
-      child: Row(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final wide = constraints.maxWidth >= AppLayout.phoneBreakpoint;
+      final image = AspectRatio(
+        aspectRatio: AppLayout.listingImageAspectRatio,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          child: AppNetworkImage(
+            imageUrl: listing.thumbnailUrl,
+            semanticLabel: '${AdminCopy.imagePreview}: ${listing.title}',
+          ),
+        ),
+      );
+      final details = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            child: AppNetworkImage(
-              imageUrl: listing.thumbnailUrl,
-              semanticLabel: '${AdminCopy.imagePreview}: ${listing.title}',
-              width: AppLayout.listingThumbnailSize,
-              height: AppLayout.listingThumbnailSize,
-            ),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              AppBadge(
+                label: listing.type == ListingType.property
+                    ? ListingCopy.property
+                    : ListingCopy.service,
+                kind: AppBadgeKind.primary,
+                icon: listing.type == ListingType.property
+                    ? Icons.home_work_outlined
+                    : Icons.handyman_outlined,
+              ),
+              StatusBadge(
+                status: _statusKind(listing.status),
+                label: _statusLabel(listing.status),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  listing.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  '${formatUgx(listing.priceUgx)} · ${listing.priceUnit.name}',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: AppSpacing.xxs),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xxs,
-                  children: [
-                    Text('${AdminCopy.area}: ${listing.area}'),
-                    Text('${AdminCopy.category}: ${listing.category}'),
-                    Text('${AdminCopy.owner}: ${listing.ownerName}'),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                StatusBadge(
-                  status: _statusKind(listing.status),
-                  label: _statusLabel(listing.status),
-                ),
-                if (listing.rejectionReason != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    '${ListingCopy.moderationReason}: ${listing.rejectionReason}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ],
-            ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            listing.title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-          const SizedBox(width: AppSpacing.xs),
+          const SizedBox(height: AppSpacing.xxs),
+          AppPricePill(
+            price: formatUgx(listing.priceUgx),
+            unit: '/ ${listing.priceUnit.name}',
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          AppLocationLine(location: listing.area, category: listing.category),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            '${AdminCopy.owner}: ${listing.ownerName.isEmpty ? 'Unavailable' : listing.ownerName}',
+            style: Theme.of(context).textTheme.bodySmall,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (listing.rejectionReason?.trim().isNotEmpty == true) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              '${ListingCopy.moderationReason}: ${listing.rejectionReason}',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+        ],
+      );
+      final actions = Wrap(
+        spacing: AppSpacing.xs,
+        runSpacing: AppSpacing.xs,
+        children: [
+          OutlinedButton.icon(
+            onPressed: isBusy ? null : onReview,
+            icon: const Icon(Icons.visibility_outlined),
+            label: const Text('Review'),
+          ),
+          if (listing.status != ListingStatus.approved)
+            FilledButton.icon(
+              onPressed: isBusy ? null : onApprove,
+              icon: const Icon(Icons.check),
+              label: const Text(ListingCopy.approve),
+            ),
+          if (listing.status != ListingStatus.rejected)
+            OutlinedButton.icon(
+              onPressed: isBusy ? null : onReject,
+              icon: const Icon(Icons.close),
+              label: const Text(ListingCopy.reject),
+            ),
           _ListingActions(
             listing: listing,
             isBusy: isBusy,
@@ -435,8 +471,48 @@ class _AdminListingCard extends StatelessWidget {
             onDelete: onDelete,
           ),
         ],
-      ),
-    ),
+      );
+      return Card(
+        clipBehavior: Clip.antiAlias,
+        child: wide
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: 240, child: image),
+                  Expanded(
+                    child: Padding(
+                      padding: AppInsets.phonePage,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          details,
+                          const SizedBox(height: AppSpacing.sm),
+                          actions,
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  image,
+                  Padding(
+                    padding: AppInsets.phonePage,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        details,
+                        const SizedBox(height: AppSpacing.sm),
+                        actions,
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+      );
+    },
   );
 }
 
@@ -475,16 +551,6 @@ class _ListingActions extends StatelessWidget {
     },
     itemBuilder: (context) => [
       const PopupMenuItem<String>(value: 'edit', child: Text(ListingCopy.edit)),
-      if (listing.status != ListingStatus.approved)
-        const PopupMenuItem<String>(
-          value: 'approve',
-          child: Text(ListingCopy.approve),
-        ),
-      if (listing.status != ListingStatus.rejected)
-        const PopupMenuItem<String>(
-          value: 'reject',
-          child: Text(ListingCopy.reject),
-        ),
       const PopupMenuItem<String>(
         value: 'delete',
         child: Text(ListingCopy.delete),

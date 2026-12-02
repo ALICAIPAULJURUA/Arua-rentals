@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/admin_widgets.dart';
+import '../../../core/widgets/app_components.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../listings/data/app_config.dart';
 import '../../listings/presentation/app_config_providers.dart';
@@ -33,6 +34,7 @@ class AdminSettingsScreen extends ConsumerWidget {
         final categorySection = _ConfigSection(
           title: AdminSettingsCopy.categories,
           addLabel: AdminSettingsCopy.addCategory,
+          editLabel: AdminSettingsCopy.renameCategory,
           options: value.categories,
           onSave: (items) => _save(
             context,
@@ -43,6 +45,7 @@ class AdminSettingsScreen extends ConsumerWidget {
         final areaSection = _ConfigSection(
           title: AdminSettingsCopy.areas,
           addLabel: AdminSettingsCopy.addArea,
+          editLabel: AdminSettingsCopy.renameArea,
           options: value.areas,
           onSave: (items) => _save(
             context,
@@ -61,7 +64,7 @@ class AdminSettingsScreen extends ConsumerWidget {
               children: [
                 const AdminPageHeader(
                   title: AdminSettingsCopy.title,
-                  subtitle: AdminSettingsCopy.settingsSubtitle,
+                  subtitle: AdminSettingsCopy.categoryAreaManagement,
                 ),
                 AdminSectionCard(
                   title: AdminSettingsCopy.seedDefaults,
@@ -114,6 +117,14 @@ class AdminSettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _seedDefaults(BuildContext context, WidgetRef ref) async {
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: AdminSettingsCopy.confirmSeedDefaults,
+      details: AdminSettingsCopy.seedDefaultsWarning,
+      cancelLabel: AdminSettingsCopy.cancel,
+      confirmLabel: AdminSettingsCopy.seedDefaults,
+    );
+    if (confirmed != true) return;
     try {
       await ref.read(appConfigRepositoryProvider).seedDefaults();
       ref.invalidate(appConfigProvider);
@@ -135,12 +146,14 @@ class _ConfigSection extends StatefulWidget {
   const _ConfigSection({
     required this.title,
     required this.addLabel,
+    required this.editLabel,
     required this.options,
     required this.onSave,
   });
 
   final String title;
   final String addLabel;
+  final String editLabel;
   final List<ConfigOption> options;
   final Future<void> Function(List<ConfigOption>) onSave;
 
@@ -176,12 +189,16 @@ class _ConfigSectionState extends State<_ConfigSection> {
   @override
   Widget build(BuildContext context) => AdminSectionCard(
     title: widget.title,
+    subtitle: AdminSettingsCopy.configuredCount(
+      total: _options.length,
+      active: _options.where((option) => option.active).length,
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (_options.isEmpty)
-          const AdminEmptyState(
-            title: AdminSettingsCopy.title,
+          AdminEmptyState(
+            title: widget.title,
             message: AdminSettingsCopy.noOptions,
           )
         else
@@ -190,37 +207,50 @@ class _ConfigSectionState extends State<_ConfigSection> {
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             itemCount: _options.length,
-            onReorderItem: _move,
+            onReorderItem: _isSaving ? null : _move,
             itemBuilder: (context, index) {
               final option = _options[index];
-              return ListTile(
+              return Card(
                 key: ValueKey(option.id),
-                leading: ReorderableDragStartListener(
-                  index: index,
-                  child: const SizedBox.square(
-                    dimension: AppLayout.minimumTapTarget,
-                    child: Icon(Icons.drag_handle),
+                margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+                child: ListTile(
+                  leading: ReorderableDragStartListener(
+                    index: index,
+                    child: const SizedBox.square(
+                      dimension: AppLayout.minimumTapTarget,
+                      child: Icon(Icons.drag_handle),
+                    ),
                   ),
-                ),
-                title: Text(option.label),
-                subtitle: Text(
-                  option.active
-                      ? AdminSettingsCopy.active
-                      : AdminSettingsCopy.inactive,
-                ),
-                trailing: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    IconButton(
-                      tooltip: AdminSettingsCopy.rename,
-                      onPressed: _isSaving ? null : () => _rename(index),
-                      icon: const Icon(Icons.edit_outlined),
+                  title: Text(
+                    option.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                    child: AppBadge(
+                      label: option.active
+                          ? AdminSettingsCopy.active
+                          : AdminSettingsCopy.inactive,
+                      kind: option.active
+                          ? AppBadgeKind.success
+                          : AppBadgeKind.neutral,
                     ),
-                    Switch(
-                      value: option.active,
-                      onChanged: _isSaving ? null : (_) => _toggle(index),
-                    ),
-                  ],
+                  ),
+                  trailing: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      IconButton(
+                        tooltip: AdminSettingsCopy.rename,
+                        onPressed: _isSaving ? null : () => _rename(index),
+                        icon: const Icon(Icons.edit_outlined),
+                      ),
+                      Switch(
+                        value: option.active,
+                        onChanged: _isSaving ? null : (_) => _toggle(index),
+                      ),
+                    ],
+                  ),
                 ),
               );
             },
@@ -267,9 +297,17 @@ class _ConfigSectionState extends State<_ConfigSection> {
       _showMessage(AdminSettingsCopy.required);
       return;
     }
+    if (label.length > 60) {
+      _showMessage(AdminSettingsCopy.invalidLabel);
+      return;
+    }
     final id = _makeId(label);
+    if (id.isEmpty) {
+      _showMessage(AdminSettingsCopy.invalidIdentifier);
+      return;
+    }
     if (_options.any((option) => option.id == id)) {
-      _showMessage(AdminSettingsCopy.required);
+      _showMessage(AdminSettingsCopy.duplicateLabel);
       return;
     }
     setState(() {
@@ -282,10 +320,14 @@ class _ConfigSectionState extends State<_ConfigSection> {
     final label = await _askLabel(initial: _options[index].label);
     if (label == null) return;
     final id = _makeId(label);
+    if (id.isEmpty) {
+      _showMessage(AdminSettingsCopy.invalidIdentifier);
+      return;
+    }
     if (_options.any(
       (option) => option.id == id && option.id != _options[index].id,
     )) {
-      _showMessage(AdminSettingsCopy.required);
+      _showMessage(AdminSettingsCopy.duplicateLabel);
       return;
     }
     setState(() {
@@ -297,14 +339,26 @@ class _ConfigSectionState extends State<_ConfigSection> {
     });
   }
 
-  void _toggle(int index) => setState(() {
+  Future<void> _toggle(int index) async {
     final old = _options[index];
-    _options[index] = ConfigOption(
-      id: old.id,
-      label: old.label,
-      active: !old.active,
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: AdminSettingsCopy.confirmStatusChange,
+      details: '${AdminSettingsCopy.statusChangeDetails} ${old.label}',
+      cancelLabel: AdminSettingsCopy.cancel,
+      confirmLabel: old.active
+          ? AdminSettingsCopy.deactivate
+          : AdminSettingsCopy.activate,
     );
-  });
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _options[index] = ConfigOption(
+        id: old.id,
+        label: old.label,
+        active: !old.active,
+      );
+    });
+  }
 
   void _move(int from, int to) {
     setState(() {
@@ -322,36 +376,11 @@ class _ConfigSectionState extends State<_ConfigSection> {
     }
   }
 
-  Future<String?> _askLabel({String initial = ''}) async {
-    final controller = TextEditingController(text: initial);
-    final value = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(widget.addLabel),
-        scrollable: true,
-        content: TextField(
-          controller: controller,
-          maxLength: 60,
-          decoration: const InputDecoration(labelText: AdminSettingsCopy.label),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(AdminSettingsCopy.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              final label = controller.text.trim();
-              if (label.isNotEmpty) Navigator.pop(context, label);
-            },
-            child: const Text(AdminSettingsCopy.save),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    return value;
-  }
+  Future<String?> _askLabel({String initial = ''}) => showDialog<String>(
+    context: context,
+    builder: (context) =>
+        _ConfigLabelDialog(title: widget.editLabel, initial: initial),
+  );
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
@@ -362,4 +391,71 @@ class _ConfigSectionState extends State<_ConfigSection> {
       .toLowerCase()
       .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
+}
+
+class _ConfigLabelDialog extends StatefulWidget {
+  const _ConfigLabelDialog({required this.title, required this.initial});
+
+  final String title;
+  final String initial;
+
+  @override
+  State<_ConfigLabelDialog> createState() => _ConfigLabelDialogState();
+}
+
+class _ConfigLabelDialogState extends State<_ConfigLabelDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initial);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    scrollable: true,
+    content: Form(
+      key: _formKey,
+      child: TextFormField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 60,
+        decoration: const InputDecoration(labelText: AdminSettingsCopy.label),
+        validator: (value) {
+          final label = value?.trim() ?? '';
+          if (label.isEmpty) return AdminSettingsCopy.required;
+          if (label.length > 60) return AdminSettingsCopy.invalidLabel;
+          if (label
+              .toLowerCase()
+              .replaceAll(RegExp(r'[^a-z0-9]+'), '')
+              .isEmpty) {
+            return AdminSettingsCopy.invalidIdentifier;
+          }
+          return null;
+        },
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text(AdminSettingsCopy.cancel),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (_formKey.currentState?.validate() != true) return;
+          Navigator.pop(context, _controller.text.trim());
+        },
+        child: const Text(AdminSettingsCopy.save),
+      ),
+    ],
+  );
 }

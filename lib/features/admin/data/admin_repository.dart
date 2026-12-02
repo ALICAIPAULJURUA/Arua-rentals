@@ -93,6 +93,38 @@ class AdminRepository {
     }
   }
 
+  Future<SuperAdminPlatformStats> getPlatformAnalytics() async {
+    _requireSuperAdmin();
+    try {
+      final counts = await Future.wait<int>([
+        _client.from('profiles').count(),
+        _client.from('profiles').count().eq('role', UserRole.tenant.value),
+        _client.from('profiles').count().eq('role', UserRole.landlord.value),
+        _client.from('profiles').count().eq('role', UserRole.provider.value),
+        _client.from('profiles').count().eq('role', UserRole.admin.value),
+        _client.from('profiles').count().eq('role', UserRole.superAdmin.value),
+        _client.from('listings').count(),
+        _client.from('listings').count().eq('status', 'pending'),
+        _client.from('listings').count().eq('status', 'approved'),
+        _client.from('listings').count().eq('status', 'rejected'),
+      ]);
+      return SuperAdminPlatformStats(
+        totalUsers: counts[0],
+        tenantUsers: counts[1],
+        landlordUsers: counts[2],
+        providerUsers: counts[3],
+        adminUsers: counts[4],
+        superAdminUsers: counts[5],
+        totalListings: counts[6],
+        pendingListings: counts[7],
+        approvedListings: counts[8],
+        rejectedListings: counts[9],
+      );
+    } on PostgrestException catch (error) {
+      throw _mapDatabaseError(error, 'load platform analytics');
+    }
+  }
+
   Future<AdminPage<AdminUserRecord>> listUsers({
     int limit = 20,
     AdminCursor? startAfter,
@@ -226,13 +258,31 @@ class AdminRepository {
         body: {'targetUserId': uid, 'enabled': enabled},
       );
     } on FunctionException catch (error) {
-      throw AppException(
-        enabled
-            ? 'Unable to grant administrator access.'
-            : 'Unable to revoke administrator access.',
-        code: error.status.toString(),
-      );
+      final serverMessage = _functionErrorMessage(error.details);
+      final message =
+          serverMessage ??
+          (error.status == 0
+              ? 'Could not reach the administrator access service. Check your connection and try again.'
+              : enabled
+              ? 'Unable to grant administrator access. The request was rejected by the server.'
+              : 'Unable to revoke administrator access. The request was rejected by the server.');
+      throw AppException(message, code: error.status.toString());
     }
+  }
+
+  String? _functionErrorMessage(Object? details) {
+    if (details is String && details.trim().isNotEmpty) {
+      return details.trim();
+    }
+    if (details is Map) {
+      for (final key in const ['error', 'message']) {
+        final value = details[key];
+        if (value is String && value.trim().isNotEmpty) {
+          return value.trim();
+        }
+      }
+    }
+    return null;
   }
 
   Future<void> setUserVerified(String uid, bool isVerified) async {

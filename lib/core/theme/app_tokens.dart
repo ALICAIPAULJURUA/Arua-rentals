@@ -7,12 +7,15 @@ abstract final class AppSpacing {
   static const double md = 16;
   static const double lg = 24;
   static const double xl = 32;
+  static const double xxl = 40;
 }
 
 abstract final class AppRadius {
+  static const double compact = 4;
   static const double sm = 8;
   static const double md = 12;
   static const double lg = 16;
+  static const double pill = 999;
 }
 
 abstract final class AppElevation {
@@ -41,16 +44,13 @@ abstract final class AppLayout {
   static const double minimumTapTarget = 48;
   static const double dividerThickness = 1;
   static const double pageHeaderTextMaxWidth = 720;
-  static const double listingGridCardHeight = 352;
-  static const double listingGridWideCardHeight = 376;
-  static const double listingImageAspectRatio = 4 / 3;
+  static const double listingImageAspectRatio = 16 / 10;
   static const double listingLoadMoreThreshold = 320;
   static const double publicContentMaxWidth = 1200;
   static const double statusPlaceholderIconSize = 44;
   static const double categoryTileWidth = 124;
   static const double categoryTileHeight = 88;
   static const double featuredCardWidth = 248;
-  static const double featuredCardHeight = 356;
 }
 
 abstract final class AppMotion {

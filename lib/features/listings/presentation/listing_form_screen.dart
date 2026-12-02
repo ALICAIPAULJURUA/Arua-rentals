@@ -117,7 +117,6 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
     if (mounted) setState(() => _isDirty = true);
   }
 
-
   @override
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentAppUserProvider).asData?.value;
@@ -256,30 +255,68 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
 
   Widget _legacyForm(AppConfig config, bool isAdmin) => Form(
     key: _formKey,
-    child: ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    child: Column(
       children: [
-        _basicsFields(),
-        _listingTypeField(),
-        _categoryField(config),
-        _areaField(config),
-        _priceField(),
-        _priceUnitField(),
-        _bedroomFields(),
-        _amenitiesEditor(),
-        _phoneField(),
-        _photosEditor(allowDeviceUpload: true),
-        if (isAdmin && !_isEditing) _ownerIdField(),
-        if (isAdmin && !_isEditing)
-          const Padding(
-            padding: EdgeInsets.only(top: AppSpacing.xxs),
-            child: Text(ListingCopy.adminCreateApproved),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final contentWidth = constraints.maxWidth
+                  .clamp(0, AppLayout.contentMaxWidth)
+                  .toDouble();
+              return ListView(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                children: [
+                  Center(
+                    child: SizedBox(
+                      width: contentWidth,
+                      child: Column(
+                        children: [
+                          _basicsSection(),
+                          _priceSection(),
+                          _locationSection(config),
+                          _detailsSection(),
+                          _photosSection(allowDeviceUpload: true),
+                          _contactSection(isAdmin),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
-        FilledButton(
-          onPressed: _isSaving ? null : () => _save(isAdmin),
-          child: _isSaving
-              ? const CircularProgressIndicator()
-              : const Text(ListingCopy.save),
+        ),
+        SafeArea(
+          top: false,
+          child: Material(
+            elevation: AppElevation.medium,
+            color: Theme.of(context).colorScheme.surface,
+            child: Padding(
+              padding: AppInsets.phonePage,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _isSaving ? null : _cancel,
+                      child: const Text(ListingCopy.cancel),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _isSaving ? null : () => _save(isAdmin),
+                      child: _isSaving
+                          ? const SizedBox.square(
+                              dimension: AppSpacing.lg,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text(ListingCopy.save),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     ),
@@ -561,9 +598,7 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
           ListingCopy.currentVideo,
           style: Theme.of(context).textTheme.titleSmall,
         ),
-        ListingVideoPlayer(
-          videoUrl: _currentListing!.videoUrl,
-        ),
+        ListingVideoPlayer(videoUrl: _currentListing!.videoUrl),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -602,9 +637,8 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
         const SizedBox(height: AppSpacing.xs),
         Text(
           message,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.error,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.error),
         ),
       ],
     ],
@@ -773,10 +807,8 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
           .split(RegExp(r'[\r\n]+'))
           .where((url) => url.trim().isNotEmpty)
           .length;
-      final hiddenImageCount = _currentListing?.imageStoragePaths
-              .whereType<String>()
-              .length ??
-          0;
+      final hiddenImageCount =
+          _currentListing?.imageStoragePaths.whereType<String>().length ?? 0;
       if (currentUrlCount +
               hiddenImageCount +
               _selectedImages.length +
@@ -802,9 +834,8 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
       });
     } on FormatException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
       }
     } on PlatformException {
       if (mounted) {
@@ -836,9 +867,8 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
       });
     } on FormatException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
       }
     } on PlatformException {
       if (mounted) {
@@ -906,9 +936,9 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
     if (!_formKey.currentState!.validate()) return;
     final normalizedPhone = normalizeUgandanPhone(_phoneController.text);
     if (normalizedPhone == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(ListingCopy.invalidPhone)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(ListingCopy.invalidPhone)));
       return;
     }
 
@@ -965,7 +995,8 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
 
       var workingListing = Listing(
         id: oldListing?.id ?? '',
-        ownerId: oldListing?.ownerId ??
+        ownerId:
+            oldListing?.ownerId ??
             (isAdmin ? _ownerIdController.text.trim() : ''),
         ownerName: oldListing?.ownerName ?? '',
         ownerPhone: normalizedPhone,
@@ -987,7 +1018,9 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
         amenities: List.unmodifiable(_amenities),
         imageUrls: listingImageUrls,
         imageStoragePaths: retainedStoragePaths,
-        thumbnailUrl: normalizedImageUrls.isEmpty ? '' : normalizedImageUrls.first,
+        thumbnailUrl: normalizedImageUrls.isEmpty
+            ? ''
+            : normalizedImageUrls.first,
         videoUrl: oldListing?.videoUrl,
         videoStoragePath: oldListing?.videoStoragePath,
         status: ListingStatus.pending,
@@ -1061,7 +1094,8 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
         nextVideoStoragePath = uploadedVideo.storagePath;
       } else if (_removeExistingVideo) {
         nextVideoStoragePath = null;
-        clearVideo = previousVideoPath != null ||
+        clearVideo =
+            previousVideoPath != null ||
             (oldListing?.videoUrl?.trim().isNotEmpty ?? false);
       }
 
@@ -1085,7 +1119,9 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
       );
 
       final hasNewMedia =
-          uploadedImages.isNotEmpty || uploadedVideo != null || _removeExistingVideo;
+          uploadedImages.isNotEmpty ||
+          uploadedVideo != null ||
+          _removeExistingVideo;
       final needsUpdate = oldListing != null || hasNewMedia;
       var persistedListing = completeListing;
       if (needsUpdate) {
@@ -1127,7 +1163,8 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
           );
         }
       }
-      final shouldDeletePreviousVideo = previousVideoPath != null &&
+      final shouldDeletePreviousVideo =
+          previousVideoPath != null &&
           previousVideoPath != persistedListing.videoStoragePath &&
           (uploadedVideo != null || _removeExistingVideo);
       if (shouldDeletePreviousVideo) {

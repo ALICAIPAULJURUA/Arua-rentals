@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/admin_widgets.dart';
+import '../../../core/widgets/app_components.dart';
 import '../../auth/data/app_user.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../data/admin_records.dart';
@@ -13,7 +14,6 @@ import '../../listings/presentation/listing_copy.dart';
 import 'admin_copy.dart';
 import 'admin_providers.dart';
 import 'admin_queue_screens.dart';
-import 'admin_settings_copy.dart';
 import 'admin_settings_screen.dart';
 import 'admin_users_screen.dart';
 
@@ -73,9 +73,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 }
               },
               destinations: [
-                const NavigationDestination(
+                NavigationDestination(
                   icon: Icon(Icons.dashboard_outlined),
-                  label: AdminCopy.overview,
+                  label: user?.isSuperAdmin == true
+                      ? AdminCopy.analytics
+                      : AdminCopy.overview,
                 ),
                 NavigationDestination(
                   icon: _NavBadgeIcon(
@@ -137,7 +139,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             if (showSettings)
               ListTile(
                 leading: const Icon(Icons.settings_outlined),
-                title: const Text(AdminCopy.settings),
+                title: const Text(AdminCopy.platformManagement),
                 onTap: () => Navigator.pop(context, 4),
               ),
             ListTile(
@@ -165,13 +167,16 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   }
 
   Widget _sectionBody() {
-    final isSuperAdmin =
-        ref.watch(currentAppUserProvider).asData?.value?.isSuperAdmin == true;
+    final user = ref.watch(currentAppUserProvider).asData?.value;
+    final isSuperAdmin = user?.isSuperAdmin == true;
     if (_selectedIndex == 4 && !isSuperAdmin) {
       return const Center(child: Text(AdminCopy.accessDeniedMessage));
     }
     return switch (_selectedIndex) {
-      0 => AdminOverviewScreen(onNavigate: _selectSection),
+      0 =>
+        isSuperAdmin
+            ? SuperAdminAnalyticsScreen(onNavigate: _selectSection)
+            : AdminOverviewScreen(onNavigate: _selectSection),
       1 => const RoleRequestsScreen(),
       2 => const AdminUsersScreen(),
       3 => const AdminListingsScreen(),
@@ -211,10 +216,12 @@ class _WideNavigation extends StatelessWidget {
             selectedIndex: selectedIndex,
             onDestinationSelected: onSelect,
             destinations: [
-              const NavigationRailDestination(
+              NavigationRailDestination(
                 icon: Icon(Icons.dashboard_outlined),
                 selectedIcon: Icon(Icons.dashboard),
-                label: Text(AdminCopy.overview),
+                label: Text(
+                  showSettings ? AdminCopy.analytics : AdminCopy.overview,
+                ),
               ),
               NavigationRailDestination(
                 icon: _NavBadgeIcon(
@@ -247,7 +254,7 @@ class _WideNavigation extends StatelessWidget {
                 const NavigationRailDestination(
                   icon: Icon(Icons.settings_outlined),
                   selectedIcon: Icon(Icons.settings),
-                  label: Text(AdminSettingsCopy.title),
+                  label: Text(AdminCopy.platformManagement),
                 ),
             ],
           ),
@@ -337,40 +344,52 @@ class AdminOverviewScreen extends ConsumerWidget {
                         constraints.maxWidth >= AppLayout.wideBreakpoint
                         ? 4
                         : 2;
-                    return GridView.count(
-                      crossAxisCount: columns,
-                      crossAxisSpacing: AppSpacing.md,
-                      mainAxisSpacing: AppSpacing.md,
-                      childAspectRatio: columns == 2
-                          ? AppLayout.phoneStatCardAspectRatio
-                          : AppLayout.wideStatCardAspectRatio,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
+                    final width =
+                        (constraints.maxWidth - AppSpacing.sm * (columns - 1)) /
+                        columns;
+                    return Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
                       children: [
-                        StatCard(
-                          label: AdminCopy.totalUsers,
-                          value: data.totalUsers,
-                          icon: Icons.people_outline,
+                        SizedBox(
+                          width: width,
+                          child: AppMetricCard(
+                            label: AdminCopy.totalUsers,
+                            value: '${data.totalUsers}',
+                            icon: Icons.people_outline,
+                          ),
                         ),
-                        StatCard(
-                          label: AdminCopy.pendingRequests,
-                          value: data.pendingRoleRequests,
-                          icon: Icons.fact_check_outlined,
+                        SizedBox(
+                          width: width,
+                          child: AppMetricCard(
+                            label: AdminCopy.pendingRequests,
+                            value: '${data.pendingRoleRequests}',
+                            icon: Icons.fact_check_outlined,
+                          ),
                         ),
-                        StatCard(
-                          label: AdminCopy.pendingListings,
-                          value: data.pendingListings,
-                          icon: Icons.hourglass_top,
+                        SizedBox(
+                          width: width,
+                          child: AppMetricCard(
+                            label: AdminCopy.pendingListings,
+                            value: '${data.pendingListings}',
+                            icon: Icons.hourglass_top,
+                          ),
                         ),
-                        StatCard(
-                          label: AdminCopy.approvedListings,
-                          value: data.approvedListings,
-                          icon: Icons.check_circle_outline,
+                        SizedBox(
+                          width: width,
+                          child: AppMetricCard(
+                            label: AdminCopy.approvedListings,
+                            value: '${data.approvedListings}',
+                            icon: Icons.check_circle_outline,
+                          ),
                         ),
-                        StatCard(
-                          label: AdminCopy.rejectedListings,
-                          value: data.rejectedListings,
-                          icon: Icons.cancel_outlined,
+                        SizedBox(
+                          width: width,
+                          child: AppMetricCard(
+                            label: AdminCopy.rejectedListings,
+                            value: '${data.rejectedListings}',
+                            icon: Icons.cancel_outlined,
+                          ),
                         ),
                       ],
                     );
@@ -480,6 +499,216 @@ class AccessDeniedScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class SuperAdminAnalyticsScreen extends ConsumerWidget {
+  const SuperAdminAnalyticsScreen({required this.onNavigate, super.key});
+
+  final ValueChanged<int> onNavigate;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentAppUserProvider).asData?.value;
+    if (user?.isSuperAdmin != true) {
+      return const Center(child: Text(AdminCopy.accessDeniedMessage));
+    }
+
+    final analytics = ref.watch(superAdminAnalyticsProvider);
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(superAdminAnalyticsProvider.future),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+        children: [
+          const AdminPageHeader(
+            title: AdminCopy.platformAnalytics,
+            subtitle: AdminCopy.platformAnalyticsSubtitle,
+          ),
+          analytics.when(
+            loading: () => const SizedBox(
+              height: AppLayout.overviewLoadingHeight,
+              child: AdminLoadingList(itemCount: 4),
+            ),
+            error: (error, stackTrace) => SizedBox(
+              height: AppLayout.statePlaceholderHeight,
+              child: AdminErrorState(
+                message: _errorMessage(error),
+                retryLabel: AdminCopy.retry,
+                onRetry: () => ref.invalidate(superAdminAnalyticsProvider),
+              ),
+            ),
+            data: (data) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (data.platform.totalUsers == 0 &&
+                    data.platform.totalListings == 0)
+                  const AdminEmptyState(
+                    title: AdminCopy.noPlatformActivityTitle,
+                    message: AdminCopy.noPlatformActivityMessage,
+                    icon: Icons.insights_outlined,
+                  ),
+                _AnalyticsMetricSection(
+                  title: AdminCopy.platformTotals,
+                  metrics: [
+                    _AnalyticsMetric(
+                      label: AdminCopy.totalUsers,
+                      value: data.platform.totalUsers,
+                      icon: Icons.people_outline,
+                    ),
+                    _AnalyticsMetric(
+                      label: AdminCopy.totalListings,
+                      value: data.platform.totalListings,
+                      icon: Icons.home_work_outlined,
+                    ),
+                  ],
+                ),
+                _AnalyticsMetricSection(
+                  title: AdminCopy.usersByRole,
+                  metrics: [
+                    _AnalyticsMetric(
+                      label: UserRole.tenant.label,
+                      value: data.platform.tenantUsers,
+                      icon: Icons.person_outline,
+                    ),
+                    _AnalyticsMetric(
+                      label: UserRole.landlord.label,
+                      value: data.platform.landlordUsers,
+                      icon: Icons.key_outlined,
+                    ),
+                    _AnalyticsMetric(
+                      label: UserRole.provider.label,
+                      value: data.platform.providerUsers,
+                      icon: Icons.handyman_outlined,
+                    ),
+                    _AnalyticsMetric(
+                      label: UserRole.admin.label,
+                      value: data.platform.adminUsers,
+                      icon: Icons.admin_panel_settings_outlined,
+                    ),
+                    _AnalyticsMetric(
+                      label: UserRole.superAdmin.label,
+                      value: data.platform.superAdminUsers,
+                      icon: Icons.shield_outlined,
+                    ),
+                  ],
+                ),
+                _AnalyticsMetricSection(
+                  title: AdminCopy.listingsByStatus,
+                  metrics: [
+                    _AnalyticsMetric(
+                      label: AdminCopy.pendingListings,
+                      value: data.platform.pendingListings,
+                      icon: Icons.hourglass_top,
+                    ),
+                    _AnalyticsMetric(
+                      label: AdminCopy.approvedListings,
+                      value: data.platform.approvedListings,
+                      icon: Icons.check_circle_outline,
+                    ),
+                    _AnalyticsMetric(
+                      label: AdminCopy.rejectedListings,
+                      value: data.platform.rejectedListings,
+                      icon: Icons.cancel_outlined,
+                    ),
+                  ],
+                ),
+                _AnalyticsMetricSection(
+                  title: AdminCopy.platformConfiguration,
+                  metrics: [
+                    _AnalyticsMetric(
+                      label: AdminCopy.activeCategories,
+                      value: data.activeCategories,
+                      icon: Icons.category_outlined,
+                    ),
+                    _AnalyticsMetric(
+                      label: AdminCopy.activeAreas,
+                      value: data.activeAreas,
+                      icon: Icons.location_on_outlined,
+                    ),
+                  ],
+                ),
+                AdminSectionCard(
+                  title: AdminCopy.platformManagement,
+                  child: Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      FilledButton.tonalIcon(
+                        onPressed: () => onNavigate(4),
+                        icon: const Icon(Icons.category_outlined),
+                        label: const Text(AdminCopy.manageCategoriesAndAreas),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => onNavigate(2),
+                        icon: const Icon(Icons.people_outline),
+                        label: const Text(AdminCopy.manageUsers),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => onNavigate(3),
+                        icon: const Icon(Icons.fact_check_outlined),
+                        label: const Text(AdminCopy.manageListings),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AnalyticsMetric {
+  const _AnalyticsMetric({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  final String label;
+  final int value;
+  final IconData icon;
+}
+
+class _AnalyticsMetricSection extends StatelessWidget {
+  const _AnalyticsMetricSection({required this.title, required this.metrics});
+
+  final String title;
+  final List<_AnalyticsMetric> metrics;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    child: AdminSectionCard(
+      title: title,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = constraints.maxWidth >= AppLayout.wideBreakpoint
+              ? 4
+              : 2;
+          final width =
+              (constraints.maxWidth - AppSpacing.sm * (columns - 1)) / columns;
+          return Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final metric in metrics)
+                SizedBox(
+                  width: width,
+                  child: AppMetricCard(
+                    label: metric.label,
+                    value: '${metric.value}',
+                    icon: metric.icon,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
 }
 
 Future<void> _logout(BuildContext context, WidgetRef ref) async {

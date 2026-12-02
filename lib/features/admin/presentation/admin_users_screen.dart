@@ -287,6 +287,8 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                 child: Text(
                   user.name,
                   style: Theme.of(context).textTheme.titleMedium,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               RoleBadge(label: user.role.label),
@@ -508,6 +510,9 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
       () => ref
           .read(adminRepositoryProvider)
           .setUserAdminAccess(user.uid, enabled: enabled),
+      successMessage: enabled
+          ? AdminCopy.adminAccessGranted
+          : AdminCopy.adminAccessRevoked,
     );
   }
 

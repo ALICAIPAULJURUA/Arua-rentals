@@ -15,11 +15,13 @@ class FavoriteListing {
     required this.listingId,
     required this.createdAt,
     required this.listing,
+    this.hasUnavailableImage = false,
   });
 
   final String listingId;
   final DateTime createdAt;
   final Listing? listing;
+  final bool hasUnavailableImage;
 
   String get title => listing?.title.isNotEmpty == true
       ? listing!.title
@@ -153,14 +155,20 @@ class FavoritesRepository {
           throw const AppException('A saved listing contains invalid data.');
         }
         final embedded = row['listings'];
-        final listing = embedded is Map
-            ? Listing.fromSupabaseRow(Map<String, dynamic>.from(embedded))
+        final embeddedRow = embedded is Map
+            ? Map<String, dynamic>.from(embedded)
             : null;
+        final hasUnavailableImage =
+            embeddedRow?.remove('_favorite_image_unavailable') == true;
+        final listing = embeddedRow == null
+            ? null
+            : Listing.fromSupabaseRow(embeddedRow);
         items.add(
           FavoriteListing(
             listingId: id,
             createdAt: createdAt,
             listing: listing,
+            hasUnavailableImage: hasUnavailableImage,
           ),
         );
       }
@@ -209,19 +217,21 @@ class FavoritesRepository {
     final bucket = _client.storage.from(_bucket);
     for (var start = 0; start < allPaths.length; start += _signedUrlBatchSize) {
       final end = (start + _signedUrlBatchSize).clamp(0, allPaths.length);
-      final results = await bucket.createSignedUrlsResult(
-        allPaths.sublist(start, end),
-        _signedUrlLifetimeSeconds,
-      );
-      for (final result in results) {
-        switch (result) {
-          case SignedUrlSuccess(:final path, :final signedUrl):
-            signedUrls[path] = signedUrl;
-          case SignedUrlFailure():
-            throw const AppException(
-              'A saved listing image is unavailable. Please try again later.',
-            );
+      try {
+        final results = await bucket.createSignedUrlsResult(
+          allPaths.sublist(start, end),
+          _signedUrlLifetimeSeconds,
+        );
+        for (final result in results) {
+          switch (result) {
+            case SignedUrlSuccess(:final path, :final signedUrl):
+              signedUrls[path] = signedUrl;
+            case SignedUrlFailure():
+              break;
+          }
         }
+      } on StorageException {
+        continue;
       }
     }
     for (final row in resolved) {
@@ -235,6 +245,15 @@ class FavoritesRepository {
           if (rawImage is Map)
             _withSignedUrl(Map<String, dynamic>.from(rawImage), signedUrls),
       ];
+      final hasUnavailableImage = (listing['listing_images'] as List).any(
+        (image) =>
+            image is Map &&
+            image['storage_path'] is String &&
+            image['image_url'] is! String,
+      );
+      if (hasUnavailableImage) {
+        listing['_favorite_image_unavailable'] = true;
+      }
       row['listings'] = listing;
     }
     return resolved;

@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/errors/app_exception.dart';
@@ -22,6 +24,20 @@ class SupabaseListingPage {
 
   final List<Listing> items;
   final ListingCursor? nextCursor;
+}
+
+class OwnerListingStats {
+  const OwnerListingStats({
+    required this.total,
+    required this.approved,
+    required this.pending,
+    required this.rejected,
+  });
+
+  final int total;
+  final int approved;
+  final int pending;
+  final int rejected;
 }
 
 class SupabaseListingsRepository {
@@ -63,6 +79,8 @@ class SupabaseListingsRepository {
     String? category,
     String? area,
     String? keyword,
+    ListingType? type,
+    int? bedrooms,
     ListingSort sort = ListingSort.newest,
   }) => _getPage(
     limit: limit,
@@ -71,17 +89,24 @@ class SupabaseListingsRepository {
     category: category,
     area: area,
     keyword: keyword,
+    type: type,
+    bedrooms: bedrooms,
     sort: sort,
   );
 
-  Future<List<Listing>> getFeaturedListings({int limit = 8}) async {
+  Future<List<Listing>> getFeaturedListings({
+    int limit = 8,
+    ListingType? type,
+  }) async {
     _validatePageSize(limit);
     try {
-      final rows = await _client
+      var query = _client
           .from('listings')
           .select(_selection)
           .eq('status', ListingStatus.approved.name)
-          .eq('is_featured', true)
+          .eq('is_featured', true);
+      if (type != null) query = query.eq('type', type.name);
+      final rows = await query
           .order('created_at', ascending: false)
           .order('id', ascending: false)
           .range(0, limit - 1);
@@ -103,6 +128,38 @@ class SupabaseListingsRepository {
       ownerId: user.id,
       sort: ListingSort.newest,
     );
+  }
+
+  Future<OwnerListingStats> getOwnerListingStats() async {
+    final user = _requireUser();
+    try {
+      final counts = await Future.wait<int>([
+        _client.from('listings').count().eq('owner_id', user.id),
+        _client
+            .from('listings')
+            .count()
+            .eq('owner_id', user.id)
+            .eq('status', ListingStatus.approved.name),
+        _client
+            .from('listings')
+            .count()
+            .eq('owner_id', user.id)
+            .eq('status', ListingStatus.pending.name),
+        _client
+            .from('listings')
+            .count()
+            .eq('owner_id', user.id)
+            .eq('status', ListingStatus.rejected.name),
+      ]);
+      return OwnerListingStats(
+        total: counts[0],
+        approved: counts[1],
+        pending: counts[2],
+        rejected: counts[3],
+      );
+    } on PostgrestException catch (error) {
+      throw _mapDatabaseError(error, 'load listing overview');
+    }
   }
 
   Future<SupabaseListingPage> getAdminListings({
@@ -153,7 +210,8 @@ class SupabaseListingsRepository {
       final areaId = await _requireOptionId('areas', listing.area);
       final ownerName = _requiredString(profile, 'full_name');
       final profilePhone = profile['phone'];
-      final ownerPhone = profilePhone is String && profilePhone.trim().isNotEmpty
+      final ownerPhone =
+          profilePhone is String && profilePhone.trim().isNotEmpty
           ? profilePhone.trim()
           : listing.ownerPhone.trim().isNotEmpty
           ? listing.ownerPhone.trim()
@@ -285,6 +343,10 @@ class SupabaseListingsRepository {
       }
 
       try {
+        developer.log(
+          'listing_image_persistence_start images=${imageMetadata.length}',
+          name: 'arua.listing_media',
+        );
         await _client.rpc(
           'update_listing_with_images',
           params: {
@@ -293,8 +355,25 @@ class SupabaseListingsRepository {
             'p_images': imageMetadata,
           },
         );
+        developer.log(
+          'listing_image_persistence_complete',
+          name: 'arua.listing_media',
+        );
       } on PostgrestException catch (error) {
+        final safeCode =
+            error.code != null &&
+                RegExp(r'^[A-Za-z0-9_-]{1,32}$').hasMatch(error.code!)
+            ? error.code!
+            : 'none';
+        developer.log(
+          'listing_image_persistence_failed code=$safeCode',
+          name: 'arua.listing_media',
+        );
         if (!_isMissingFunctionError(error)) rethrow;
+        developer.log(
+          'listing_image_persistence_using_direct_fallback',
+          name: 'arua.listing_media',
+        );
         await _updateListingWithImagesDirect(
           listingId: listing.id,
           listingData: data,
@@ -359,12 +438,20 @@ class SupabaseListingsRepository {
     String? category,
     String? area,
     String? keyword,
+    ListingType? type,
+    int? bedrooms,
   }) async {
     _validatePageSize(limit);
     try {
       var query = _client.from('listings').select(_selection);
       if (status != null) query = query.eq('status', status.name);
       if (ownerId != null) query = query.eq('owner_id', ownerId);
+      if (type != null) query = query.eq('type', type.name);
+      if (bedrooms != null) {
+        query = bedrooms >= 4
+            ? query.gte('bedrooms', bedrooms)
+            : query.eq('bedrooms', bedrooms);
+      }
       if (category != null) {
         final categoryId = await _resolveOptionId(
           'categories',
@@ -443,12 +530,33 @@ class SupabaseListingsRepository {
     final images = _imageMetadata(imageUrls, storagePaths);
     if (images.isEmpty) return;
     try {
+      developer.log(
+        'listing_image_persistence_start images=${images.length}',
+        name: 'arua.listing_media',
+      );
       await _client.rpc(
         'replace_listing_images',
         params: {'p_listing_id': listingId, 'p_images': images},
       );
+      developer.log(
+        'listing_image_persistence_complete',
+        name: 'arua.listing_media',
+      );
     } on PostgrestException catch (error) {
+      final safeCode =
+          error.code != null &&
+              RegExp(r'^[A-Za-z0-9_-]{1,32}$').hasMatch(error.code!)
+          ? error.code!
+          : 'none';
+      developer.log(
+        'listing_image_persistence_failed code=$safeCode',
+        name: 'arua.listing_media',
+      );
       if (!_isMissingFunctionError(error)) rethrow;
+      developer.log(
+        'listing_image_persistence_using_direct_fallback',
+        name: 'arua.listing_media',
+      );
       await _replaceImagesDirect(listingId, images);
     }
   }
@@ -802,8 +910,7 @@ class SupabaseListingsRepository {
       '23503' => 'The selected owner, category, or area is unavailable.',
       '23505' => 'A listing with these details already exists.',
       '22P02' => 'The listing contains invalid data.',
-      '42883' || 'PGRST202' =>
-        'The listing service is not configured correctly. Please contact support.',
+      '42883' || 'PGRST202' => 'The listing service is not configured correctly. Please contact support.',
       _ => 'Unable to $operation. Please try again.',
     };
     return AppException(message, code: error.code);

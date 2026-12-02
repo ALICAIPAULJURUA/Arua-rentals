@@ -243,6 +243,39 @@ void main() {
     );
   });
 
+  test('keeps favorites visible when a saved image cannot be signed', () async {
+    final client = _makeClient((request) async {
+      if (request.url.path.endsWith('/auth/v1/token')) {
+        return _jsonResponse(request, _authResponse());
+      }
+      if (request.url.path.endsWith('/rest/v1/favorites')) {
+        return _jsonResponse(request, [
+          _favoriteRow(
+            listing: _listingRow(imagePath: '$_userId/$_listingId/room.png'),
+          ),
+        ]);
+      }
+      if (request.url.path.contains('/storage/v1/object/sign/')) {
+        return _jsonResponse(request, {
+          'message': 'Object not found',
+        }, status: 400);
+      }
+      return _jsonResponse(request, {
+        'message': 'Unexpected request',
+      }, status: 404);
+    });
+    addTearDown(client.dispose);
+    await _signIn(client);
+
+    final page = await FavoritesRepository(client: client).getPage(_userId);
+
+    expect(page.items, hasLength(1));
+    expect(page.items.single.title, 'Room near the market');
+    expect(page.items.single.isAvailable, isTrue);
+    expect(page.items.single.thumbnailUrl, isEmpty);
+    expect(page.items.single.hasUnavailableImage, isTrue);
+  });
+
   test('rejects page sizes outside the bounded range', () async {
     final client = _makeClient((request) async {
       if (request.url.path.endsWith('/auth/v1/token')) {

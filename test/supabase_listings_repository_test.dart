@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:arua_rentals/core/errors/app_exception.dart';
 import 'package:arua_rentals/features/listings/data/listing.dart';
@@ -95,6 +95,172 @@ void main() {
       expect(listing.ratingCount, 2);
     },
   );
+
+  test(
+    'owner listing stats count each status for the signed-in owner',
+    () async {
+      final requests = <http.Request>[];
+      final client = SupabaseClient(
+        'https://test-project.supabase.co',
+        'sb_publishable_test',
+        authOptions: const AuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+        ),
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          if (request.url.path.endsWith('/auth/v1/token')) {
+            return _jsonResponse(request, {
+              'access_token': _accessToken,
+              'refresh_token': 'test-refresh-token',
+              'expires_in': 3600,
+              'token_type': 'bearer',
+              'user': {
+                'id': _userId,
+                'aud': 'authenticated',
+                'role': 'authenticated',
+                'email': _email,
+                'app_metadata': <String, dynamic>{},
+                'user_metadata': <String, dynamic>{},
+                'created_at': '2026-01-01T00:00:00.000Z',
+              },
+            });
+          }
+          if (request.url.path.endsWith('/rest/v1/listings')) {
+            final status = request.url.queryParameters['status'];
+            final count = switch (status) {
+              'eq.approved' => 2,
+              'eq.pending' => 1,
+              'eq.rejected' => 2,
+              _ => 5,
+            };
+            return http.Response(
+              '',
+              200,
+              request: request,
+              headers: {'content-range': '*/$count'},
+            );
+          }
+          return _jsonResponse(request, {
+            'message': 'Unexpected request',
+          }, status: 404);
+        }),
+      );
+      addTearDown(client.dispose);
+      await _signIn(client);
+
+      final stats = await SupabaseListingsRepository(client: client)
+          .getOwnerListingStats();
+
+      expect(stats.total, 5);
+      expect(stats.approved, 2);
+      expect(stats.pending, 1);
+      expect(stats.rejected, 2);
+      final countRequests = requests
+          .where((request) => request.url.path.endsWith('/rest/v1/listings'))
+          .toList();
+      expect(countRequests, hasLength(4));
+      for (final request in countRequests) {
+        expect(request.url.queryParameters['owner_id'], 'eq.$_userId');
+      }
+      expect(
+        countRequests
+            .map((request) => request.url.queryParameters['status'])
+            .toSet(),
+        {null, 'eq.approved', 'eq.pending', 'eq.rejected'},
+      );
+    },
+  );
+
+  test('owner listing stats return zeros for an empty collection', () async {
+    final client = SupabaseClient(
+      'https://test-project.supabase.co',
+      'sb_publishable_test',
+      authOptions: const AuthClientOptions(authFlowType: AuthFlowType.implicit),
+      httpClient: MockClient((request) async {
+        if (request.url.path.endsWith('/auth/v1/token')) {
+          return _jsonResponse(request, {
+            'access_token': _accessToken,
+            'refresh_token': 'test-refresh-token',
+            'expires_in': 3600,
+            'token_type': 'bearer',
+            'user': {
+              'id': _userId,
+              'aud': 'authenticated',
+              'role': 'authenticated',
+              'email': _email,
+              'app_metadata': <String, dynamic>{},
+              'user_metadata': <String, dynamic>{},
+              'created_at': '2026-01-01T00:00:00.000Z',
+            },
+          });
+        }
+        if (request.url.path.endsWith('/rest/v1/listings')) {
+          return http.Response(
+            '',
+            200,
+            request: request,
+            headers: const {'content-range': '*/0'},
+          );
+        }
+        return _jsonResponse(request, {
+          'message': 'Unexpected request',
+        }, status: 404);
+      }),
+    );
+    addTearDown(client.dispose);
+    await _signIn(client);
+
+    final stats = await SupabaseListingsRepository(client: client)
+        .getOwnerListingStats();
+
+    expect(stats.total, 0);
+    expect(stats.approved, 0);
+    expect(stats.pending, 0);
+    expect(stats.rejected, 0);
+  });
+
+  test('owner listing stats map count errors to AppException', () async {
+    final client = SupabaseClient(
+      'https://test-project.supabase.co',
+      'sb_publishable_test',
+      authOptions: const AuthClientOptions(authFlowType: AuthFlowType.implicit),
+      httpClient: MockClient((request) async {
+        if (request.url.path.endsWith('/auth/v1/token')) {
+          return _jsonResponse(request, {
+            'access_token': _accessToken,
+            'refresh_token': 'test-refresh-token',
+            'expires_in': 3600,
+            'token_type': 'bearer',
+            'user': {
+              'id': _userId,
+              'aud': 'authenticated',
+              'role': 'authenticated',
+              'email': _email,
+              'app_metadata': <String, dynamic>{},
+              'user_metadata': <String, dynamic>{},
+              'created_at': '2026-01-01T00:00:00.000Z',
+            },
+          });
+        }
+        if (request.url.path.endsWith('/rest/v1/listings')) {
+          return _jsonResponse(request, {
+            'code': 'PGRST000',
+            'message': 'Count unavailable',
+          }, status: 500);
+        }
+        return _jsonResponse(request, {
+          'message': 'Unexpected request',
+        }, status: 404);
+      }),
+    );
+    addTearDown(client.dispose);
+    await _signIn(client);
+
+    await expectLater(
+      SupabaseListingsRepository(client: client).getOwnerListingStats(),
+      throwsA(isA<AppException>()),
+    );
+  });
 
   test(
     'public browse sends approved filters and maps the Supabase row',
@@ -820,115 +986,8 @@ void main() {
     expect(jsonDecode(signedRequest.body), containsPair('expiresIn', 3600));
   });
 
-  test('persists and clears video storage path through listing update RPC', () async {
-    final requests = <http.Request>[];
-    final client = SupabaseClient(
-      'https://test-project.supabase.co',
-      'sb_publishable_test',
-      authOptions: const AuthClientOptions(authFlowType: AuthFlowType.implicit),
-      httpClient: MockClient((request) async {
-        requests.add(request);
-        final path = request.url.path;
-        if (path.endsWith('/auth/v1/token')) {
-          return _jsonResponse(request, {
-            'access_token': _accessToken,
-            'refresh_token': 'test-refresh-token',
-            'expires_in': 3600,
-            'token_type': 'bearer',
-            'user': {
-              'id': _userId,
-              'aud': 'authenticated',
-              'role': 'authenticated',
-              'email': _email,
-              'app_metadata': <String, dynamic>{},
-              'user_metadata': <String, dynamic>{},
-              'created_at': '2026-01-01T00:00:00.000Z',
-            },
-          });
-        }
-        if (path.endsWith('/rest/v1/profiles')) {
-          return _jsonResponse(request, {
-            'full_name': 'Arua Landlord',
-            'phone': '+256701234567',
-            'role': 'landlord',
-            'is_verified': false,
-          });
-        }
-        if (path.endsWith('/rest/v1/listings') && request.method == 'GET') {
-          return _jsonResponse(request, _listingRow());
-        }
-        if (path.endsWith('/rest/v1/categories')) {
-          return _jsonResponse(request, [
-            {'id': _categoryId},
-          ]);
-        }
-        if (path.endsWith('/rest/v1/areas')) {
-          return _jsonResponse(request, [
-            {'id': _areaId},
-          ]);
-        }
-        if (path.endsWith('/rest/v1/listings') && request.method == 'PATCH') {
-          return _jsonResponse(request, {'id': _listingId});
-        }
-        if (path.endsWith('/rest/v1/rpc/update_listing_with_images')) {
-          return _emptyResponse(request);
-        }
-        return _jsonResponse(request, {
-          'message': 'Unexpected request',
-        }, status: 404);
-      }),
-    );
-    addTearDown(client.dispose);
-    await _signIn(client);
-    final repository = SupabaseListingsRepository(client: client);
-
-    final withVideo = Listing(
-      id: _listingId,
-      ownerId: _userId,
-      ownerName: 'Arua Landlord',
-      ownerPhone: '+256701234567',
-      type: ListingType.property,
-      category: 'Rentals',
-      title: 'Self-contained room near campus',
-      description: 'Video persistence test.',
-      priceUgx: 350000,
-      priceUnit: ListingPriceUnit.month,
-      area: 'Oli',
-      amenities: const ['Water'],
-      imageUrls: const ['https://images.example.test/room.jpg'],
-      imageStoragePaths: const [null],
-      thumbnailUrl: 'https://images.example.test/room.jpg',
-      videoUrl: '$_userId/$_listingId/tour.mp4',
-      videoStoragePath: '$_userId/$_listingId/tour.mp4',
-      searchKeywords: const [],
-      status: ListingStatus.pending,
-      ratingAvg: 0,
-      ratingCount: 0,
-      isFeatured: false,
-    );
-    await repository.update(withVideo);
-    final persistRequest = requests.lastWhere(
-      (request) =>
-          request.url.path.endsWith('/rest/v1/listings') &&
-          request.method == 'PATCH',
-    );
-    final persistBody = jsonDecode(persistRequest.body) as Map<String, dynamic>;
-    expect(persistBody['video_url'], '$_userId/$_listingId/tour.mp4');
-
-    final cleared = withVideo.copyWith(clearVideo: true);
-    await repository.update(cleared);
-    final clearRequest = requests.lastWhere(
-      (request) =>
-          request.url.path.endsWith('/rest/v1/listings') &&
-          request.method == 'PATCH',
-    );
-    final clearBody = jsonDecode(clearRequest.body) as Map<String, dynamic>;
-    expect(clearBody.containsKey('video_url'), isTrue);
-    expect(clearBody['video_url'], isNull);
-  });
-
   test(
-    'updates a listing without image changes when update RPC is missing',
+    'persists and clears video storage path through listing update RPC',
     () async {
       final requests = <http.Request>[];
       final client = SupabaseClient(
@@ -957,6 +1016,14 @@ void main() {
               },
             });
           }
+          if (path.endsWith('/rest/v1/profiles')) {
+            return _jsonResponse(request, {
+              'full_name': 'Arua Landlord',
+              'phone': '+256701234567',
+              'role': 'landlord',
+              'is_verified': false,
+            });
+          }
           if (path.endsWith('/rest/v1/listings') && request.method == 'GET') {
             return _jsonResponse(request, _listingRow());
           }
@@ -974,44 +1041,146 @@ void main() {
             return _jsonResponse(request, {'id': _listingId});
           }
           if (path.endsWith('/rest/v1/rpc/update_listing_with_images')) {
-            return _jsonResponse(request, {
-              'message': 'Could not find the function public.update_listing_with_images',
-              'code': 'PGRST202',
-            }, status: 404);
+            return _emptyResponse(request);
           }
           return _jsonResponse(request, {
-            'message': 'Unexpected request ${request.method} $path',
+            'message': 'Unexpected request',
           }, status: 404);
         }),
       );
       addTearDown(client.dispose);
       await _signIn(client);
+      final repository = SupabaseListingsRepository(client: client);
 
-      final listing = Listing.fromSupabaseRow(_listingRow()).copyWith(
-        title: 'Updated without image change',
-        description: 'Updated description',
-        priceUgx: 400000,
+      final withVideo = Listing(
+        id: _listingId,
+        ownerId: _userId,
+        ownerName: 'Arua Landlord',
+        ownerPhone: '+256701234567',
+        type: ListingType.property,
+        category: 'Rentals',
+        title: 'Self-contained room near campus',
+        description: 'Video persistence test.',
+        priceUgx: 350000,
+        priceUnit: ListingPriceUnit.month,
+        area: 'Oli',
+        amenities: const ['Water'],
+        imageUrls: const ['https://images.example.test/room.jpg'],
+        imageStoragePaths: const [null],
+        thumbnailUrl: 'https://images.example.test/room.jpg',
+        videoUrl: '$_userId/$_listingId/tour.mp4',
+        videoStoragePath: '$_userId/$_listingId/tour.mp4',
+        searchKeywords: const [],
+        status: ListingStatus.pending,
+        ratingAvg: 0,
+        ratingCount: 0,
+        isFeatured: false,
       );
-      await SupabaseListingsRepository(client: client).update(listing);
-
-      expect(
-        requests.any(
-          (request) =>
-              request.url.path.endsWith('/rest/v1/rpc/update_listing_with_images'),
-        ),
-        isFalse,
-      );
-      final patch = requests.singleWhere(
+      await repository.update(withVideo);
+      final persistRequest = requests.lastWhere(
         (request) =>
             request.url.path.endsWith('/rest/v1/listings') &&
             request.method == 'PATCH',
       );
-      final body = jsonDecode(patch.body) as Map<String, dynamic>;
-      expect(body['title'], 'Updated without image change');
-      expect(body['description'], 'Updated description');
-      expect(body['price_ugx'], 400000);
+      final persistBody =
+          jsonDecode(persistRequest.body) as Map<String, dynamic>;
+      expect(persistBody['video_url'], '$_userId/$_listingId/tour.mp4');
+
+      final cleared = withVideo.copyWith(clearVideo: true);
+      await repository.update(cleared);
+      final clearRequest = requests.lastWhere(
+        (request) =>
+            request.url.path.endsWith('/rest/v1/listings') &&
+            request.method == 'PATCH',
+      );
+      final clearBody = jsonDecode(clearRequest.body) as Map<String, dynamic>;
+      expect(clearBody.containsKey('video_url'), isTrue);
+      expect(clearBody['video_url'], isNull);
     },
   );
+
+  test('updates a listing without image changes when update RPC is missing', () async {
+    final requests = <http.Request>[];
+    final client = SupabaseClient(
+      'https://test-project.supabase.co',
+      'sb_publishable_test',
+      authOptions: const AuthClientOptions(authFlowType: AuthFlowType.implicit),
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        final path = request.url.path;
+        if (path.endsWith('/auth/v1/token')) {
+          return _jsonResponse(request, {
+            'access_token': _accessToken,
+            'refresh_token': 'test-refresh-token',
+            'expires_in': 3600,
+            'token_type': 'bearer',
+            'user': {
+              'id': _userId,
+              'aud': 'authenticated',
+              'role': 'authenticated',
+              'email': _email,
+              'app_metadata': <String, dynamic>{},
+              'user_metadata': <String, dynamic>{},
+              'created_at': '2026-01-01T00:00:00.000Z',
+            },
+          });
+        }
+        if (path.endsWith('/rest/v1/listings') && request.method == 'GET') {
+          return _jsonResponse(request, _listingRow());
+        }
+        if (path.endsWith('/rest/v1/categories')) {
+          return _jsonResponse(request, [
+            {'id': _categoryId},
+          ]);
+        }
+        if (path.endsWith('/rest/v1/areas')) {
+          return _jsonResponse(request, [
+            {'id': _areaId},
+          ]);
+        }
+        if (path.endsWith('/rest/v1/listings') && request.method == 'PATCH') {
+          return _jsonResponse(request, {'id': _listingId});
+        }
+        if (path.endsWith('/rest/v1/rpc/update_listing_with_images')) {
+          return _jsonResponse(request, {
+            'message':
+                'Could not find the function public.update_listing_with_images',
+            'code': 'PGRST202',
+          }, status: 404);
+        }
+        return _jsonResponse(request, {
+          'message': 'Unexpected request ${request.method} $path',
+        }, status: 404);
+      }),
+    );
+    addTearDown(client.dispose);
+    await _signIn(client);
+
+    final listing = Listing.fromSupabaseRow(_listingRow()).copyWith(
+      title: 'Updated without image change',
+      description: 'Updated description',
+      priceUgx: 400000,
+    );
+    await SupabaseListingsRepository(client: client).update(listing);
+
+    expect(
+      requests.any(
+        (request) => request.url.path.endsWith(
+          '/rest/v1/rpc/update_listing_with_images',
+        ),
+      ),
+      isFalse,
+    );
+    final patch = requests.singleWhere(
+      (request) =>
+          request.url.path.endsWith('/rest/v1/listings') &&
+          request.method == 'PATCH',
+    );
+    final body = jsonDecode(patch.body) as Map<String, dynamic>;
+    expect(body['title'], 'Updated without image change');
+    expect(body['description'], 'Updated description');
+    expect(body['price_ugx'], 400000);
+  });
 
   test('owner cannot update another user listing', () async {
     final client = SupabaseClient(
@@ -1043,16 +1212,18 @@ void main() {
             'owner_id': '11111111-1111-4111-8111-111111111111',
           });
         }
-        return _jsonResponse(request, {'message': 'Unexpected $path'}, status: 404);
+        return _jsonResponse(request, {
+          'message': 'Unexpected $path',
+        }, status: 404);
       }),
     );
     addTearDown(client.dispose);
     await _signIn(client);
 
     await expectLater(
-      SupabaseListingsRepository(client: client).update(
-        Listing.fromSupabaseRow(_listingRow()).copyWith(title: 'Nope'),
-      ),
+      SupabaseListingsRepository(
+        client: client,
+      ).update(Listing.fromSupabaseRow(_listingRow()).copyWith(title: 'Nope')),
       throwsA(
         isA<AppException>().having(
           (error) => error.message,
@@ -1063,91 +1234,106 @@ void main() {
     );
   });
 
-  test(
-    'falls back to direct image replacement when update RPC is missing',
-    () async {
-      final requests = <http.Request>[];
-      final client = SupabaseClient(
-        'https://test-project.supabase.co',
-        'sb_publishable_test',
-        authOptions: const AuthClientOptions(
-          authFlowType: AuthFlowType.implicit,
-        ),
-        httpClient: MockClient((request) async {
-          requests.add(request);
-          final path = request.url.path;
-          if (path.endsWith('/auth/v1/token')) {
-            return _jsonResponse(request, {
-              'access_token': _accessToken,
-              'refresh_token': 'test-refresh-token',
-              'expires_in': 3600,
-              'token_type': 'bearer',
-              'user': {
-                'id': _userId,
-                'aud': 'authenticated',
-                'role': 'authenticated',
-                'email': _email,
-                'app_metadata': <String, dynamic>{},
-                'user_metadata': <String, dynamic>{},
-                'created_at': '2026-01-01T00:00:00.000Z',
-              },
-            });
-          }
-          if (path.endsWith('/rest/v1/listings') && request.method == 'GET') {
-            return _jsonResponse(request, _listingRow());
-          }
-          if (path.endsWith('/rest/v1/categories')) {
-            return _jsonResponse(request, [{'id': _categoryId}]);
-          }
-          if (path.endsWith('/rest/v1/areas')) {
-            return _jsonResponse(request, [{'id': _areaId}]);
-          }
-          if (path.endsWith('/rest/v1/rpc/update_listing_with_images')) {
-            return _jsonResponse(request, {
-              'message': 'Could not find the function public.update_listing_with_images',
-              'code': 'PGRST202',
-            }, status: 404);
-          }
-          if (path.endsWith('/rest/v1/listings') && request.method == 'PATCH') {
-            return _jsonResponse(request, {'id': _listingId});
-          }
-          if (path.endsWith('/rest/v1/listing_images') && request.method == 'DELETE') {
-            return _emptyResponse(request);
-          }
-          if (path.endsWith('/rest/v1/listing_images') && request.method == 'POST') {
-            return _emptyResponse(request);
-          }
-          return _jsonResponse(request, {'message': 'Unexpected ${request.method} $path'}, status: 404);
-        }),
-      );
-      addTearDown(client.dispose);
-      await _signIn(client);
+  test('falls back to direct image replacement when update RPC is missing', () async {
+    final requests = <http.Request>[];
+    final client = SupabaseClient(
+      'https://test-project.supabase.co',
+      'sb_publishable_test',
+      authOptions: const AuthClientOptions(authFlowType: AuthFlowType.implicit),
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        final path = request.url.path;
+        if (path.endsWith('/auth/v1/token')) {
+          return _jsonResponse(request, {
+            'access_token': _accessToken,
+            'refresh_token': 'test-refresh-token',
+            'expires_in': 3600,
+            'token_type': 'bearer',
+            'user': {
+              'id': _userId,
+              'aud': 'authenticated',
+              'role': 'authenticated',
+              'email': _email,
+              'app_metadata': <String, dynamic>{},
+              'user_metadata': <String, dynamic>{},
+              'created_at': '2026-01-01T00:00:00.000Z',
+            },
+          });
+        }
+        if (path.endsWith('/rest/v1/listings') && request.method == 'GET') {
+          return _jsonResponse(request, _listingRow());
+        }
+        if (path.endsWith('/rest/v1/categories')) {
+          return _jsonResponse(request, [
+            {'id': _categoryId},
+          ]);
+        }
+        if (path.endsWith('/rest/v1/areas')) {
+          return _jsonResponse(request, [
+            {'id': _areaId},
+          ]);
+        }
+        if (path.endsWith('/rest/v1/rpc/update_listing_with_images')) {
+          return _jsonResponse(request, {
+            'message':
+                'Could not find the function public.update_listing_with_images',
+            'code': 'PGRST202',
+          }, status: 404);
+        }
+        if (path.endsWith('/rest/v1/listings') && request.method == 'PATCH') {
+          return _jsonResponse(request, {'id': _listingId});
+        }
+        if (path.endsWith('/rest/v1/listing_images') &&
+            request.method == 'DELETE') {
+          return _emptyResponse(request);
+        }
+        if (path.endsWith('/rest/v1/listing_images') &&
+            request.method == 'POST') {
+          return _emptyResponse(request);
+        }
+        return _jsonResponse(request, {
+          'message': 'Unexpected ${request.method} $path',
+        }, status: 404);
+      }),
+    );
+    addTearDown(client.dispose);
+    await _signIn(client);
 
-      final listing = Listing.fromSupabaseRow(_listingRow()).copyWith(
-        title: 'Updated title',
-        imageUrls: const ['https://images.example.test/new-room.jpg'],
-        imageStoragePaths: const [null],
-        thumbnailUrl: 'https://images.example.test/new-room.jpg',
-      );
-      await SupabaseListingsRepository(client: client).update(listing);
+    final listing = Listing.fromSupabaseRow(_listingRow()).copyWith(
+      title: 'Updated title',
+      imageUrls: const ['https://images.example.test/new-room.jpg'],
+      imageStoragePaths: const [null],
+      thumbnailUrl: 'https://images.example.test/new-room.jpg',
+    );
+    await SupabaseListingsRepository(client: client).update(listing);
 
-      expect(
-        requests.any((r) => r.url.path.endsWith('/rest/v1/rpc/update_listing_with_images')),
-        isTrue,
-      );
-      expect(
-        requests.any((r) => r.url.path.endsWith('/rest/v1/listings') && r.method == 'PATCH'),
-        isTrue,
-      );
-      expect(
-        requests.any((r) => r.url.path.endsWith('/rest/v1/listing_images') && r.method == 'DELETE'),
-        isTrue,
-      );
-      expect(
-        requests.any((r) => r.url.path.endsWith('/rest/v1/listing_images') && r.method == 'POST'),
-        isTrue,
-      );
-    },
-  );
+    expect(
+      requests.any(
+        (r) => r.url.path.endsWith('/rest/v1/rpc/update_listing_with_images'),
+      ),
+      isTrue,
+    );
+    expect(
+      requests.any(
+        (r) => r.url.path.endsWith('/rest/v1/listings') && r.method == 'PATCH',
+      ),
+      isTrue,
+    );
+    expect(
+      requests.any(
+        (r) =>
+            r.url.path.endsWith('/rest/v1/listing_images') &&
+            r.method == 'DELETE',
+      ),
+      isTrue,
+    );
+    expect(
+      requests.any(
+        (r) =>
+            r.url.path.endsWith('/rest/v1/listing_images') &&
+            r.method == 'POST',
+      ),
+      isTrue,
+    );
+  });
 }
-

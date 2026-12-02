@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "surface-container-lowest": "#ffffff", "error-container": "#ffdad6", "on-background": "#131b2e", "tertiary-fixed-dim": "#8bd79b", "tertiary": "#003516", "secondary-fixed": "#ffdcc3", "on-primary": "#ffffff", "on-secondary-fixed": "#2f1500", "secondary-container": "#fe932c", "surface-dim": "#d2d9f4", "background": "#faf8ff", "on-error": "#ffffff", "surface": "#faf8ff", "tertiary-fixed": "#a6f4b5", "on-surface": "#131b2e", "outline": "#707974", "on-primary-container": "#82bba4", "on-tertiary-fixed": "#00210b", "secondary-fixed-dim": "#ffb77d", "on-tertiary-fixed-variant": "#005226", "surface-container-low": "#f2f3ff", "tertiary-container": "#004e23", "surface-tint": "#306855", "on-secondary-container": "#663500", "surface-bright": "#faf8ff", "primary": "#003426", "inverse-surface": "#283044", "on-surface-variant": "#404944", "surface-container-highest": "#dae2fd", "surface-variant": "#dae2fd", "primary-fixed": "#b4efd6", "outline-variant": "#bfc9c3", "inverse-primary": "#99d3ba", "secondary": "#904d00", "error": "#ba1a1a", "on-error-container": "#93000a", "primary-container": "#0f4c3a", "on-secondary": "#ffffff", "surface-container": "#eaedff", "on-tertiary": "#ffffff", "surface-container-high": "#e2e7ff", "on-tertiary-container": "#75c085", "on-secondary-fixed-variant": "#6e3900", "on-primary-fixed-variant": "#15503e", "inverse-on-surface": "#eef0ff", "primary-fixed-dim": "#99d3ba", "on-primary-fixed": "#002117" }, borderRadius: { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" }, spacing: { "margin-desktop": "2.5rem", "space-md": "1rem", "gutter-desktop": "1.5rem", "space-xl": "2.5rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "space-lg": "1.5rem", "gutter": "1rem", "margin": "1rem" }, fontFamily: { "headline-lg": ["Space Grotesk"], "body-lg": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Space Grotesk"], "label-lg": ["Plus Jakarta Sans"], "headline-md": ["Space Grotesk"], "label-md": ["Plus Jakarta Sans"], "label-sm": ["Plus Jakarta Sans"], "body-md": ["Plus Jakarta Sans"], "body-sm": ["Plus Jakarta Sans"], "display": ["Space Grotesk"], "headline-sm": ["Space Grotesk"] }, fontSize: { "headline-lg": ["30px", { lineHeight: "38px", letterSpacing: "-0.015em", fontWeight: "700" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "headline-lg-mobile": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "700" }], "label-lg": ["14px", { lineHeight: "20px", letterSpacing: "0.01em", fontWeight: "600" }], "headline-md": ["22px", { lineHeight: "28px", fontWeight: "600" }], "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "600" }], "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.04em", fontWeight: "700" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }], "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }], "display": ["36px", { lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "700" }], "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }] } } } };</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><button aria-label="Go back" class="min-w-[44px] min-h-[44px] flex items-center justify-center text-on-surface hover:text-primary-container transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><div class="flex flex-col"><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-on-surface leading-tight">Add New Property</span><span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">Step 1 of 3</span></div><span class="font-label-sm text-label-sm text-on-surface-variant">Arua Rentals Onboarding</span></div></div><div class="flex items-center gap-space-sm"><button class="min-h-[44px] px-3.5 flex items-center justify-center font-label-md text-label-md text-primary-container hover:bg-surface-container rounded-lg transition-colors">Save Draft</button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-safe bg-surface min-h-screen"><div class="flex flex-col w-full pb-32">
+<!-- Top Progress Stepper & Motivation Banner -->
+<div class="px-margin pt-space-md pb-space-sm flex flex-col gap-space-sm">
+<!-- Stepper indicator -->
+<div class="bg-surface-container p-space-md rounded-xl flex flex-col gap-space-sm shadow-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-primary font-bold uppercase tracking-wider">Onboarding Progress</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-semibold">35% Completed</span>
+</div>
+<!-- Stepper Pills -->
+<div class="grid grid-cols-3 gap-space-xs">
+<div class="flex flex-col gap-1">
+<div class="h-1.5 w-full bg-primary rounded-full"></div>
+<span class="font-label-sm text-label-sm text-primary font-bold">1. Details</span>
+</div>
+<div class="flex flex-col gap-1">
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full"></div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">2. Pricing</span>
+</div>
+<div class="flex flex-col gap-1">
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full"></div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">3. Verify</span>
+</div>
+</div>
+<!-- Civic Trust Banner -->
+<div class="flex items-start gap-space-xs bg-surface-container-low p-space-sm rounded-lg mt-1">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5" style="font-variation-settings: 'FILL' 1;">verified</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-snug">
+          List your property to reach thousands of verified tenants across West Nile and Arua City municipal wards.
+        </p>
+</div>
+</div>
+</div>
+<!-- Main Multi-step Form Content -->
+<form class="flex flex-col gap-space-lg px-margin mt-space-xs" id="property-form" onsubmit="event.preventDefault();">
+<!-- SECTION 1: Property Type & Category -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<label class="font-label-lg text-label-lg text-on-surface">Property Category <span class="text-error">*</span></label>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Required</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Select the structural category that best describes your premises.</p>
+<div class="grid grid-cols-2 gap-space-xs mt-1">
+<!-- Selected Pill Card -->
+<label class="flex items-center gap-space-xs p-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed cursor-pointer transition-all shadow-xs">
+<input checked="" class="hidden peer" name="category" type="radio" value="apartment"/>
+<span class="material-symbols-outlined text-[20px] text-primary" style="font-variation-settings: 'FILL' 1;">apartment</span>
+<span class="font-label-md text-label-md font-semibold">Residential Apt</span>
+</label>
+<!-- Unselected Pill Card -->
+<label class="flex items-center gap-space-xs p-space-sm rounded-lg bg-surface-container-low text-on-surface cursor-pointer hover:bg-surface-container transition-all">
+<input class="hidden peer" name="category" type="radio" value="villa"/>
+<span class="material-symbols-outlined text-[20px] text-outline">cottage</span>
+<span class="font-label-md text-label-md">House / Villa</span>
+</label>
+<label class="flex items-center gap-space-xs p-space-sm rounded-lg bg-surface-container-low text-on-surface cursor-pointer hover:bg-surface-container transition-all">
+<input class="hidden peer" name="category" type="radio" value="studio"/>
+<span class="material-symbols-outlined text-[20px] text-outline">single_bed</span>
+<span class="font-label-md text-label-md">Studio / Bedsitter</span>
+</label>
+<label class="flex items-center gap-space-xs p-space-sm rounded-lg bg-surface-container-low text-on-surface cursor-pointer hover:bg-surface-container transition-all">
+<input class="hidden peer" name="category" type="radio" value="commercial"/>
+<span class="material-symbols-outlined text-[20px] text-outline">storefront</span>
+<span class="font-label-md text-label-md">Commercial / Shop</span>
+</label>
+<label class="flex items-center gap-space-xs p-space-sm rounded-lg bg-surface-container-low text-on-surface cursor-pointer hover:bg-surface-container transition-all col-span-2">
+<input class="hidden peer" name="category" type="radio" value="office"/>
+<span class="material-symbols-outlined text-[20px] text-outline">business_center</span>
+<span class="font-label-md text-label-md">Corporate / Executive Office Suite</span>
+</label>
+</div>
+</div>
+<!-- SECTION 2: Title & Description -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-lg text-label-lg text-on-surface" for="listing-title">Listing Title <span class="text-error">*</span></label>
+<div class="bg-surface-container-low rounded-lg p-space-sm focus-within:bg-surface-container-lowest focus-within:shadow-md transition-all">
+<input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none" id="listing-title" placeholder="e.g. Executive 2-Bedroom near Muni University" type="text" value="Spacious 2-Bedroom Apartment with Balcony"/>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-primary">tips_and_updates</span>
+          Include bedrooms, property type, and a key standout feature.
+        </p>
+</div>
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-label-lg text-label-lg text-on-surface" for="listing-desc">Detailed Description</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant">142/500</span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-space-sm focus-within:bg-surface-container-lowest focus-within:shadow-md transition-all">
+<textarea class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none resize-none" id="listing-desc" placeholder="Describe perimeter security, water reserve capacity, road access, and power reliability..." rows="3">Conveniently located near Muni University campus with perimeter fence, paved parking, and 24/7 NWSC reserve tanks. Peaceful neighborhood with great hillside breezes.</textarea>
+</div>
+</div>
+</div>
+<!-- SECTION 3: Location within Arua -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Location &amp; Division <span class="text-error">*</span></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">West Nile municipal zoning records</span>
+</div>
+<div class="flex items-center gap-1 bg-tertiary-fixed text-on-tertiary-fixed px-2 py-0.5 rounded-full">
+<span class="material-symbols-outlined text-[14px]">my_location</span>
+<span class="font-label-sm text-label-sm font-bold">GPS Accurate</span>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface" for="ward-select">Arua City Ward / Division</label>
+<div class="relative bg-surface-container-low rounded-lg p-space-sm flex items-center justify-between cursor-pointer">
+<select class="w-full bg-transparent font-body-md text-body-md text-on-surface appearance-none focus:outline-none cursor-pointer z-10" id="ward-select">
+<option selected="" value="arua-hill">Arua Hill Division (Central Area)</option>
+<option value="ayivu">Ayivu Division</option>
+<option value="central-ward">Central Ward (Market District)</option>
+<option value="onduparaka">Onduparaka</option>
+<option value="pajulu">Pajulu</option>
+<option value="ediofe">Ediofe Mission Area</option>
+</select>
+<span class="material-symbols-outlined text-outline pointer-events-none absolute right-3">expand_more</span>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface" for="street-address">Street / Landmark Address</label>
+<div class="bg-surface-container-low rounded-lg p-space-sm focus-within:bg-surface-container-lowest focus-within:shadow-md transition-all">
+<input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none" id="street-address" placeholder="e.g. Opposite Ediofe Cathedral Gate 2" type="text" value="Off Avenue Road, near Golf Club Gate"/>
+</div>
+</div>
+<!-- Mini Map Placement Component -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Pin exact location on Arua Map</span>
+<button class="font-label-sm text-label-sm text-primary flex items-center gap-1 hover:underline" type="button">
+<span class="material-symbols-outlined text-[14px]">tune</span> Adjust Pin
+          </button>
+</div>
+<div class="w-full h-40 bg-surface-container rounded-xl relative overflow-hidden flex items-center justify-center shadow-xs" data-location="Arua Golf Club, Avenue Road, Arua, Uganda" style="">
+<!-- Static map background rendering placeholder with subtle decorative overlay -->
+<div class="absolute inset-0 bg-surface-container-high opacity-80 flex flex-col items-center justify-center p-space-sm text-center">
+<div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shadow-md animate-bounce">
+<span class="material-symbols-outlined text-[24px]">location_on</span>
+</div>
+<div class="mt-2 bg-surface-container-lowest px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Lat: 3.0197° N, Lon: 30.9109° E</span>
+</div>
+</div>
+<div class="absolute bottom-2 left-2 bg-surface/90 backdrop-blur-md px-2 py-0.5 rounded text-on-surface font-label-sm text-label-sm">
+            Arua Hill Sector 4
+          </div>
+</div>
+</div>
+</div>
+<!-- SECTION 4: Rent Pricing & Terms -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-on-surface">Rent Pricing &amp; Terms <span class="text-error">*</span></span>
+<span class="font-label-sm text-label-sm text-secondary font-bold uppercase tracking-wider bg-secondary-fixed px-2 py-0.5 rounded-full">Escrow Safe</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface" for="monthly-rent">Monthly Rent (UGX)</label>
+<div class="relative bg-surface-container-low rounded-lg p-space-sm flex items-center focus-within:bg-surface-container-lowest focus-within:shadow-md transition-all">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-bold pr-2 mr-2 border-r border-outline-variant/30">UGX</span>
+<input class="w-full bg-transparent font-headline-sm text-headline-sm text-primary font-bold focus:outline-none" id="monthly-rent" type="text" value="650,000"/>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Average for 2-Bed in Arua Hill: UGX 600K-750K</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface" for="deposit-select">Security Deposit</label>
+<div class="relative bg-surface-container-low rounded-lg p-space-sm flex items-center justify-between">
+<select class="w-full bg-transparent font-body-md text-body-md text-on-surface appearance-none focus:outline-none cursor-pointer z-10" id="deposit-select">
+<option selected="" value="1">1 Month Rent (UGX 650,000)</option>
+<option value="2">2 Months Rent (UGX 1,300,000)</option>
+<option value="0">No Deposit Required</option>
+</select>
+<span class="material-symbols-outlined text-outline pointer-events-none absolute right-3">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Trust Toggle Checkbox -->
+<label class="flex items-start gap-space-sm p-space-sm rounded-lg bg-surface-container-low cursor-pointer hover:bg-surface-container transition-all">
+<div class="relative flex items-center justify-center w-5 h-5 mt-0.5 rounded bg-primary text-on-primary">
+<input checked="" class="hidden peer" type="checkbox"/>
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Inspection Fee: Free of Charge</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Recommended by Arua Rentals Escrow to encourage serious applicants.</span>
+</div>
+</label>
+</div>
+<!-- SECTION 5: Essential Utilities & Local Amenities -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Essential Utilities &amp; Amenities</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Crucial West Nile residential checklist</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-bold">5 Selected</span>
+</div>
+<!-- Grid of selectable amenity chips -->
+<div class="grid grid-cols-2 gap-space-xs mt-1">
+<!-- Selected Amenity Chip -->
+<button class="flex items-center gap-space-xs p-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed text-left transition-all" type="button">
+<span class="material-symbols-outlined text-primary text-[18px]">water_drop</span>
+<span class="font-label-sm text-label-sm font-semibold truncate">24/7 NWSC Water</span>
+</button>
+<!-- Selected Amenity Chip -->
+<button class="flex items-center gap-space-xs p-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed text-left transition-all" type="button">
+<span class="material-symbols-outlined text-primary text-[18px]">water_damage</span>
+<span class="font-label-sm text-label-sm font-semibold truncate">Reserve Water Tank</span>
+</button>
+<!-- Selected Amenity Chip -->
+<button class="flex items-center gap-space-xs p-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed text-left transition-all" type="button">
+<span class="material-symbols-outlined text-primary text-[18px]">bolt</span>
+<span class="font-label-sm text-label-sm font-semibold truncate">Separate Yaka Meter</span>
+</button>
+<!-- Selected Amenity Chip -->
+<button class="flex items-center gap-space-xs p-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed text-left transition-all" type="button">
+<span class="material-symbols-outlined text-primary text-[18px]">fence</span>
+<span class="font-label-sm text-label-sm font-semibold truncate">Perimeter Wall</span>
+</button>
+<!-- Selected Amenity Chip -->
+<button class="flex items-center gap-space-xs p-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed text-left transition-all" type="button">
+<span class="material-symbols-outlined text-primary text-[18px]">local_parking</span>
+<span class="font-label-sm text-label-sm font-semibold truncate">Paved Parking</span>
+</button>
+<!-- Unselected Amenity Chip -->
+<button class="flex items-center gap-space-xs p-space-sm rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container text-left transition-all" type="button">
+<span class="material-symbols-outlined text-outline text-[18px]">solar_power</span>
+<span class="font-label-sm text-label-sm truncate">Solar Backup Power</span>
+</button>
+<!-- Selected Amenity Chip -->
+<button class="flex items-center gap-space-xs p-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed text-left transition-all" type="button">
+<span class="material-symbols-outlined text-primary text-[18px]">shield_person</span>
+<span class="font-label-sm text-label-sm font-semibold truncate">On-site Caretaker</span>
+</button>
+<!-- Unselected Amenity Chip -->
+<button class="flex items-center gap-space-xs p-space-sm rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container text-left transition-all" type="button">
+<span class="material-symbols-outlined text-outline text-[18px]">wifi</span>
+<span class="font-label-sm text-label-sm truncate">Pre-installed WiFi</span>
+</button>
+</div>
+</div>
+<!-- SECTION 6: Photo Upload Area -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Property Photos <span class="text-error">*</span></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Minimum 3 real photos required</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-bold">3 Uploaded</span>
+</div>
+<!-- Upload Drop Zone / Add Action -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col items-center justify-center text-center cursor-pointer hover:bg-surface-container transition-all">
+<div class="w-12 h-12 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center mb-2">
+<span class="material-symbols-outlined text-[24px]">add_a_photo</span>
+</div>
+<span class="font-label-md text-label-md text-primary font-bold">+ Add High-Res Property Photos</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Accepts JPG, PNG up to 10MB each</span>
+</div>
+<!-- Uploaded Thumbnails Grid -->
+<div class="grid grid-cols-3 gap-space-xs">
+<!-- Thumbnail 1: Main Cover -->
+<div class="relative rounded-lg overflow-hidden h-24 bg-surface-container shadow-xs group">
+<img class="w-full h-full object-cover" data-alt="Sunlit clean living room in a modern Ugandan apartment with tiled floors, warm wooden furniture, and wide sliding balcony doors letting in natural light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCTpmS_n89IFIlnS37DSPq_s8MFgEiwkxuzfxVY2m_p-vWIg3Or918Lvr5kTvczGsSufxisadsUTpMVJBlNRUJctJnabK4s_QKPiA8FPACHaoujAQg5miDRMo2fxumG7Rr0yVjtbj17uIMr2wlzTjwYptRdMWSKDvJ_IjTQ8VDnb2ue5G7_G9hh-h925uFGc2p3Q0wTMEZAiqhlFFuVuc4R8SWtY9oXPx2L_86E"/>
+<span class="absolute top-1 left-1 bg-primary text-on-primary text-[10px] font-bold px-1.5 py-0.5 rounded shadow-xs">
+            Cover
+          </span>
+<button aria-label="Delete photo" class="absolute top-1 right-1 bg-surface-container-lowest/80 backdrop-blur-sm text-error rounded p-0.5 opacity-90 hover:opacity-100" type="button">
+<span class="material-symbols-outlined text-[14px]">delete</span>
+</button>
+</div>
+<!-- Thumbnail 2 -->
+<div class="relative rounded-lg overflow-hidden h-24 bg-surface-container shadow-xs group">
+<img class="w-full h-full object-cover" data-alt="Spacious primary bedroom with modern wardrobe, large window, soft curtains, and clean tiled flooring in an Arua residential home." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDobIyNHfJGZj2kdZKTAxWWQTI5Wy7QVlsrYIYuTK9sDa2U-eBVpLkZjttmkxyHPhM2n2dviLJYeEoJIyxOgXoFAhI8ap5ay-hn2CUplflNgdcxAZwpZOatpTLNYxq4inWDzHK985VOaMXJfv1f7FO01WebJOqin6eEa-T4r1yPFl9p7oimb_WmouANeVxeteGqw7mS-0oCIyfjUEOB3a-3LdXmuQg5W7APXs-Q"/>
+<button aria-label="Delete photo" class="absolute top-1 right-1 bg-surface-container-lowest/80 backdrop-blur-sm text-error rounded p-0.5 opacity-90 hover:opacity-100" type="button">
+<span class="material-symbols-outlined text-[14px]">delete</span>
+</button>
+</div>
+<!-- Thumbnail 3 -->
+<div class="relative rounded-lg overflow-hidden h-24 bg-surface-container shadow-xs group">
+<img class="w-full h-full object-cover" data-alt="Modern tiled bathroom and washroom with clean white fixtures, mirror, and modern plumbing setup in an East African apartment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCKK1oZay4GmMOsB9HjafUd7Y7BrJoswS_18Q9bIWeb3qHZ073eQ2JBOKdnJ-9wZsMI2DgVWIB5fw6WeGQ8ZCYbbdnTnd815AQmX9W2Ce5Y9s_aBCEokzjew1m9DW5mk3OWHYB5u5zTDExsZaUNi7v2foIXLkb7EUmlKPy_ltGFUHCB4Z-qfGMMUnc8G1aKk9Pd1QalMpOh6WiKrhotlqmvbIaIYZw3pDOpd9BY"/>
+<button aria-label="Delete photo" class="absolute top-1 right-1 bg-surface-container-lowest/80 backdrop-blur-sm text-error rounded p-0.5 opacity-90 hover:opacity-100" type="button">
+<span class="material-symbols-outlined text-[14px]">delete</span>
+</button>
+</div>
+</div>
+<!-- Quality Notice -->
+<div class="flex items-center gap-space-xs bg-secondary-fixed/50 p-space-sm rounded-lg text-on-secondary-fixed">
+<span class="material-symbols-outlined text-secondary text-[20px] shrink-0" style="font-variation-settings: 'FILL' 1;">insights</span>
+<p class="font-body-sm text-body-sm leading-tight">
+          Properties with clear daytime living room, kitchen, and bathroom photos receive <span class="font-bold text-secondary">3x more tenant inquiries</span> in Arua.
+        </p>
+</div>
+</div>
+</form>
+<!-- Sticky Bottom Navigation Tray -->
+<div class="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md shadow-[0_-4px_16px_rgba(0,0,0,0.06)] pb-safe">
+<div class="max-w-md mx-auto px-margin py-space-sm flex items-center gap-space-sm">
+<!-- Secondary: Save Draft -->
+<button class="flex-1 min-h-[48px] px-space-sm bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md font-semibold rounded-lg flex items-center justify-center gap-1 transition-all" onclick="alert('Draft progress saved locally to your device!')" type="button">
+<span class="material-symbols-outlined text-[18px]">save</span>
+<span>Save Draft</span>
+</button>
+<!-- Primary: Continue to Step 2/3 -->
+<button class="flex-[2] min-h-[48px] px-space-md bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-bold rounded-lg flex items-center justify-center gap-space-xs shadow-md transition-all active:scale-[0.98]" onclick="alert('Proceeding to Step 2: Pricing &amp; Verification details...')" type="button">
+<span>Continue (Step 2/3)</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div></main></body></html>

@@ -23,6 +23,37 @@ function revokedAdminMetadata(metadata: Record<string, unknown>) {
   return { ...metadata, admin: false };
 }
 
+function isMissingRoleBeforeAdminColumn(error: {
+  code: string;
+  message: string;
+}) {
+  const message = error.message.toLowerCase();
+  return (
+    message.includes("role_before_admin") &&
+    (error.code === "42703" || error.code === "PGRST204")
+  );
+}
+
+function isMissingSuperAdminAuthorizationSetup(error: {
+  code: string;
+  message: string;
+}) {
+  const message = error.message.toLowerCase();
+  return (
+    error.code === "PGRST202" ||
+    message.includes("private.is_app_admin") ||
+    message.includes("private.is_super_admin") ||
+    message.includes("schema private")
+  );
+}
+
+function missingAdminSchemaResponse() {
+  return jsonResponse(503, {
+    error:
+      "The super-admin database upgrade is missing profiles.role_before_admin. Apply the reviewed super-admin SQL update before retrying.",
+  });
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -81,7 +112,15 @@ Deno.serve(async (request) => {
       .maybeSingle();
     if (callerProfileError) {
       console.error("Super-admin profile lookup failed.");
-      return jsonResponse(500, { error: "Admin authorization failed." });
+      if (isMissingSuperAdminAuthorizationSetup(callerProfileError)) {
+        return jsonResponse(503, {
+          error:
+            "The super-admin database authorization setup is missing or incompatible. Review the super-admin SQL update and profile policies before retrying.",
+        });
+      }
+      return jsonResponse(500, {
+        error: "Admin authorization could not be verified.",
+      });
     }
     if (
       callerProfile?.role !== "super_admin" ||
@@ -123,6 +162,9 @@ Deno.serve(async (request) => {
       .maybeSingle();
     if (profileError) {
       console.error("Target profile lookup failed.");
+      if (isMissingRoleBeforeAdminColumn(profileError)) {
+        return missingAdminSchemaResponse();
+      }
       return jsonResponse(500, { error: "The target account could not be loaded." });
     }
     if (!targetProfile) {
@@ -172,7 +214,17 @@ Deno.serve(async (request) => {
           .eq("role", targetProfile.role)
           .select("id")
           .maybeSingle();
-        if (updateError || !updatedProfile) {
+        if (updateError) {
+          console.error("Admin grant profile update failed.");
+          if (isMissingRoleBeforeAdminColumn(updateError)) {
+            return missingAdminSchemaResponse();
+          }
+          return jsonResponse(500, {
+            error:
+              "The profile update failed. Verify the super-admin database schema and permissions, then try again.",
+          });
+        }
+        if (!updatedProfile) {
           return jsonResponse(409, {
             error: "The target account changed; refresh and try again.",
           });
@@ -210,19 +262,10 @@ Deno.serve(async (request) => {
         });
       }
     } else {
-      const { error: claimError } =
-        await serviceClient.auth.admin.updateUserById(targetUserId, {
-          app_metadata: revokedAdminMetadata(currentMetadata),
-        });
-      if (claimError) {
-        console.error("Admin revoke claim update failed.");
-        return jsonResponse(502, {
-          error: "Administrator access could not be revoked.",
-        });
-      }
-
+      let roleChanged = false;
+      let restoredRole: string | null = null;
       if (targetProfile.role === "admin") {
-        const restoredRole = ["tenant", "landlord", "provider"].includes(
+        restoredRole = ["tenant", "landlord", "provider"].includes(
           targetProfile.role_before_admin,
         )
           ? targetProfile.role_before_admin
@@ -236,16 +279,51 @@ Deno.serve(async (request) => {
           .maybeSingle();
         if (updateError || !updatedProfile) {
           console.error("Admin revoke profile update failed.");
-          return jsonResponse(500, {
+          if (updateError && isMissingRoleBeforeAdminColumn(updateError)) {
+            return missingAdminSchemaResponse();
+          }
+          return jsonResponse(409, {
             error:
-              "The admin claim was removed, but the profile needs manual repair.",
+              "The profile could not be updated. Check super-admin database permissions and try again.",
           });
         }
+        roleChanged = true;
+      }
+
+      const { error: claimError } =
+        await serviceClient.auth.admin.updateUserById(targetUserId, {
+          app_metadata: revokedAdminMetadata(currentMetadata),
+        });
+      if (claimError) {
+        if (roleChanged) {
+          const { data: rollbackData, error: rollbackError } = await userClient
+            .from("profiles")
+            .update({
+              role: "admin",
+              role_before_admin: targetProfile.role_before_admin,
+            })
+            .eq("id", targetUserId)
+            .eq("role", restoredRole)
+            .select("id")
+            .maybeSingle();
+          if (rollbackError || !rollbackData) {
+            console.error("Admin revoke rollback failed.");
+            return jsonResponse(500, {
+              error:
+                "The claim update failed and the profile rollback also failed; manual repair is required.",
+            });
+          }
+        }
+        console.error("Admin revoke claim update failed.");
+        return jsonResponse(502, {
+          error: "Administrator access could not be revoked.",
+        });
       }
     }
 
     return jsonResponse(200, {
       enabled,
+      sessionRefreshRequired: true,
       targetUserId,
     });
   } catch (error) {

@@ -9,6 +9,7 @@ import '../../../core/constants/ugx_formatter.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_components.dart';
 import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/app_network_image.dart';
 import '../../../core/widgets/fallback_pop_scope.dart';
@@ -71,31 +72,31 @@ class ListingDetailScreen extends ConsumerWidget {
         title: const Text(ListingCopy.listingDetails),
       ),
       body: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.home_work_outlined,
-              size: AppLayout.statusPlaceholderIconSize,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              ListingCopy.listingNotAvailable,
-              style: Theme.of(context).textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton.icon(
-              onPressed: () => context.go('/'),
-              icon: const Icon(Icons.arrow_back),
-              label: const Text(ListingCopy.backToHome),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.home_work_outlined,
+                size: AppLayout.statusPlaceholderIconSize,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                ListingCopy.listingNotAvailable,
+                style: Theme.of(context).textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton.icon(
+                onPressed: () => context.go('/'),
+                icon: const Icon(Icons.arrow_back),
+                label: const Text(ListingCopy.backToHome),
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     ),
   );
@@ -125,151 +126,149 @@ class ListingDetailScreen extends ConsumerWidget {
             ),
             actions: [FavoriteButton(listing: listing)],
           ),
-        body: SafeArea(
-          bottom: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppLayout.publicContentMaxWidth,
-              ),
-              child: CustomScrollView(
-                slivers: [
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      AppSpacing.md,
-                      AppSpacing.md,
-                      0,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (listing.status == ListingStatus.pending &&
-                              _canViewUnapproved(listing, user))
-                            const _PendingApprovalBanner(),
-                          _ListingImageGallery(
-                            listing: listing,
-                            images: images,
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          Text(
-                            listing.title,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            '${formatUgx(listing.priceUgx)} / '
-                            '${_priceUnit(listing.priceUnit)}',
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Wrap(
-                            spacing: AppSpacing.xs,
-                            runSpacing: AppSpacing.xs,
-                            children: [
-                              Chip(label: Text(listing.category)),
-                              Chip(
-                                avatar: const Icon(Icons.location_on_outlined),
-                                label: Text(listing.area),
-                              ),
-                              Chip(
-                                label: Text(
-                                  listing.type == ListingType.property
+          body: SafeArea(
+            bottom: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppLayout.publicContentMaxWidth,
+                ),
+                child: CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        AppSpacing.md,
+                        AppSpacing.md,
+                        0,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (listing.status == ListingStatus.pending &&
+                                _canViewUnapproved(listing, user))
+                              const _PendingApprovalBanner(),
+                            _ListingImageGallery(
+                              listing: listing,
+                              images: images,
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            Text(
+                              listing.title,
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            AppPricePill(
+                              price: formatUgx(listing.priceUgx),
+                              unit: '/ ${_priceUnit(listing.priceUnit)}',
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Wrap(
+                              spacing: AppSpacing.xs,
+                              runSpacing: AppSpacing.xs,
+                              children: [
+                                if (listing.category.trim().isNotEmpty)
+                                  AppBadge(label: listing.category),
+                                if (listing.area.trim().isNotEmpty)
+                                  AppBadge(
+                                    label: listing.area,
+                                    icon: Icons.location_on_outlined,
+                                  ),
+                                AppBadge(
+                                  label: listing.type == ListingType.property
                                       ? ListingCopy.property
                                       : ListingCopy.service,
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          _DetailSection(
-                            title: ListingCopy.description,
-                            child: Text(
-                              listing.description.trim().isEmpty
-                                  ? ListingCopy.noDescription
-                                  : listing.description,
+                              ],
                             ),
-                          ),
-                          if (listing.videoUrl != null &&
-                              listing.videoUrl!.trim().isNotEmpty)
+                            const SizedBox(height: AppSpacing.lg),
                             _DetailSection(
-                              title: ListingCopy.currentVideo,
-                              child: ListingVideoPlayer(
-                                videoUrl: listing.videoUrl,
-                                onRetry: () => ref.invalidate(
-                                  listingDetailProvider(listingId),
+                              title: ListingCopy.description,
+                              child: Text(
+                                listing.description.trim().isEmpty
+                                    ? ListingCopy.noDescription
+                                    : listing.description,
+                              ),
+                            ),
+                            if (listing.videoUrl != null &&
+                                listing.videoUrl!.trim().isNotEmpty)
+                              _DetailSection(
+                                title: ListingCopy.currentVideo,
+                                child: ListingVideoPlayer(
+                                  videoUrl: listing.videoUrl,
+                                  onRetry: () => ref.invalidate(
+                                    listingDetailProvider(listingId),
+                                  ),
                                 ),
                               ),
-                            ),
-                          if (listing.amenities.isNotEmpty)
-                            _DetailSection(
-                              title: ListingCopy.amenityLabel,
-                              child: Wrap(
-                                spacing: AppSpacing.xs,
-                                runSpacing: AppSpacing.xs,
-                                children: [
-                                  for (final amenity in listing.amenities)
-                                    Chip(label: Text(amenity)),
-                                ],
+                            if (listing.amenities.isNotEmpty)
+                              _DetailSection(
+                                title: ListingCopy.amenityLabel,
+                                child: Wrap(
+                                  spacing: AppSpacing.xs,
+                                  runSpacing: AppSpacing.xs,
+                                  children: [
+                                    for (final amenity in listing.amenities)
+                                      Chip(label: Text(amenity)),
+                                  ],
+                                ),
                               ),
-                            ),
-                          if (listing.type == ListingType.property &&
-                              (listing.bedrooms != null ||
-                                  listing.bathrooms != null))
-                            _DetailSection(
-                              title: ListingCopy.details,
-                              child: Wrap(
-                                spacing: AppSpacing.lg,
-                                runSpacing: AppSpacing.sm,
-                                children: [
-                                  if (listing.bedrooms != null)
-                                    _PropertyFact(
-                                      icon: Icons.bed_outlined,
-                                      label: ListingCopy.bedroomsLabel,
-                                      value: '${listing.bedrooms}',
-                                    ),
-                                  if (listing.bathrooms != null)
-                                    _PropertyFact(
-                                      icon: Icons.bathtub_outlined,
-                                      label: ListingCopy.bathroomsLabel,
-                                      value: '${listing.bathrooms}',
-                                    ),
-                                ],
+                            if (listing.type == ListingType.property &&
+                                (listing.bedrooms != null ||
+                                    listing.bathrooms != null))
+                              _DetailSection(
+                                title: ListingCopy.details,
+                                child: Wrap(
+                                  spacing: AppSpacing.lg,
+                                  runSpacing: AppSpacing.sm,
+                                  children: [
+                                    if (listing.bedrooms != null)
+                                      _PropertyFact(
+                                        icon: Icons.bed_outlined,
+                                        label: ListingCopy.bedroomsLabel,
+                                        value: '${listing.bedrooms}',
+                                      ),
+                                    if (listing.bathrooms != null)
+                                      _PropertyFact(
+                                        icon: Icons.bathtub_outlined,
+                                        label: ListingCopy.bathroomsLabel,
+                                        value: '${listing.bathrooms}',
+                                      ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          _OwnerSummary(listing: listing),
-                          _ratingSummary(context, listing),
-                          if (listing.createdAt != null)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                top: AppSpacing.lg,
-                                bottom: AppSpacing.xl,
+                            _OwnerSummary(listing: listing),
+                            _ratingSummary(context, listing),
+                            if (listing.createdAt != null)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: AppSpacing.lg,
+                                  bottom: AppSpacing.xl,
+                                ),
+                                child: Text(
+                                  '${ListingCopy.posted} '
+                                  '${DateFormat.yMMMd().format(listing.createdAt!)}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
                               ),
-                              child: Text(
-                                '${ListingCopy.posted} '
-                                '${DateFormat.yMMMd().format(listing.createdAt!)}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        bottomNavigationBar: _ContactBar(
-          listing: listing,
-          isSignedIn: isSignedIn,
-          returnPath: GoRouterState.of(context).uri.toString(),
-        ),
+          bottomNavigationBar: _ContactBar(
+            listing: listing,
+            isSignedIn: isSignedIn,
+            returnPath:
+                GoRouter.maybeOf(context)?.routeInformationProvider.value.uri
+                    .toString() ??
+                '/listing/${listing.id}',
+          ),
         ),
       ),
     );
@@ -418,15 +417,18 @@ class _DetailSection extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.lg),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: AppSpacing.sm),
-        child,
-      ],
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(top: AppSpacing.lg),
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: AppSpacing.sm),
+          child,
+        ],
+      ),
     ),
   );
 }
@@ -459,31 +461,36 @@ class _OwnerSummary extends StatelessWidget {
   final Listing listing;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.lg),
-    child: Row(
-      children: [
-        CircleAvatar(
-          child: Text(
-            listing.ownerName.trim().isEmpty
-                ? ListingCopy.appName.substring(0, 1)
-                : listing.ownerName.trim()[0],
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(top: AppSpacing.lg),
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Row(
+        children: [
+          CircleAvatar(
+            child: Text(
+              listing.ownerName.trim().isEmpty
+                  ? ListingCopy.appName.substring(0, 1)
+                  : listing.ownerName.trim()[0].toUpperCase(),
+            ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            listing.ownerName,
-            style: Theme.of(context).textTheme.titleMedium,
-            overflow: TextOverflow.ellipsis,
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              listing.ownerName.trim().isEmpty
+                  ? 'Listing owner'
+                  : listing.ownerName,
+              style: Theme.of(context).textTheme.titleMedium,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
-        if (listing.ownerVerified)
-          Chip(
-            avatar: const Icon(Icons.verified_outlined),
-            label: const Text(ListingCopy.verified),
-          ),
-      ],
+          if (listing.ownerVerified) ...[
+            const SizedBox(width: AppSpacing.xs),
+            const AppVerifiedBadge(),
+          ],
+        ],
+      ),
     ),
   );
 }
@@ -505,70 +512,71 @@ class _ContactBar extends ConsumerWidget {
     final available = digits != null;
     final currentUid = ref.watch(supabaseAuthStateProvider).asData?.value?.id;
     final cannotChatWithSelf = currentUid == listing.ownerId;
+    final callButton = FilledButton.icon(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(AppLayout.minimumTapTarget),
+      ),
+      onPressed: available
+          ? () => _launchContact(context, Uri(scheme: 'tel', path: '+$digits'))
+          : null,
+      icon: const Icon(Icons.call_outlined),
+      label: const Text(ListingCopy.call),
+    );
+    final whatsappButton = OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(AppLayout.minimumTapTarget),
+      ),
+      onPressed: available
+          ? () => _launchContact(context, Uri.https('wa.me', '/$digits'))
+          : null,
+      icon: const Icon(Icons.chat_outlined),
+      label: const Text(ListingCopy.whatsapp),
+    );
+    final chatButton = Tooltip(
+      message: cannotChatWithSelf
+          ? ListingCopy.cannotChatWithSelf
+          : ListingCopy.chat,
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(AppLayout.minimumTapTarget),
+        ),
+        onPressed: !isSignedIn
+            ? () => showSignInPrompt(context, returnPath: returnPath)
+            : cannotChatWithSelf
+            ? null
+            : () => _openChat(context, ref),
+        icon: const Icon(Icons.forum_outlined),
+        label: const Text(ListingCopy.chat),
+      ),
+    );
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.sm),
-        child: Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(
-                    AppLayout.minimumTapTarget,
-                  ),
-                ),
-                onPressed: available
-                    ? () => _launchContact(
-                        context,
-                        Uri(scheme: 'tel', path: '+$digits'),
-                      )
-                    : null,
-                icon: const Icon(Icons.call_outlined),
-                label: const Text(ListingCopy.call),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(
-                    AppLayout.minimumTapTarget,
-                  ),
-                ),
-                onPressed: available
-                    ? () => _launchContact(
-                        context,
-                        Uri.https('wa.me', '/$digits'),
-                      )
-                    : null,
-                icon: const Icon(Icons.chat_outlined),
-                label: const Text(ListingCopy.whatsapp),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: Tooltip(
-                message: cannotChatWithSelf
-                    ? ListingCopy.cannotChatWithSelf
-                    : ListingCopy.chat,
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(
-                      AppLayout.minimumTapTarget,
-                    ),
-                  ),
-                  onPressed: !isSignedIn
-                      ? () => showSignInPrompt(context, returnPath: returnPath)
-                      : cannotChatWithSelf
-                      ? null
-                      : () => _openChat(context, ref),
-                  icon: const Icon(Icons.forum_outlined),
-                  label: const Text(ListingCopy.chat),
-                ),
-              ),
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 520) {
+              final buttonWidth = (constraints.maxWidth - AppSpacing.xs) / 2;
+              return Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  SizedBox(width: buttonWidth, child: callButton),
+                  SizedBox(width: buttonWidth, child: whatsappButton),
+                  SizedBox(width: constraints.maxWidth, child: chatButton),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: callButton),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(child: whatsappButton),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(child: chatButton),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -576,8 +584,7 @@ class _ContactBar extends ConsumerWidget {
 
   Future<void> _openChat(BuildContext context, WidgetRef ref) async {
     final authUser = ref.read(supabaseAuthStateProvider).asData?.value;
-    final appUser = ref.read(currentAppUserProvider).asData?.value;
-    if (authUser == null || appUser == null) {
+    if (authUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text(ListingCopy.chatAccountError)),
       );

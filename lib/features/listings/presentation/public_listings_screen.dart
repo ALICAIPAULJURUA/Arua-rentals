@@ -7,8 +7,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_components.dart';
 import '../../../core/widgets/error_view.dart';
-import '../../../core/widgets/shimmer_box.dart';
 import '../../auth/data/app_user.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../chat/presentation/chat_providers.dart';
@@ -22,7 +22,9 @@ import '../data/listing_sort.dart';
 import 'listings_browse_provider.dart';
 
 class PublicListingsScreen extends ConsumerStatefulWidget {
-  const PublicListingsScreen({super.key});
+  const PublicListingsScreen({this.typeFilter, super.key});
+
+  final ListingType? typeFilter;
 
   @override
   ConsumerState<PublicListingsScreen> createState() =>
@@ -35,12 +37,18 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
   Timer? _searchDebounce;
   String? _category;
   String? _area;
+  int? _bedrooms;
   ListingSort _sort = ListingSort.newest;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    if (widget.typeFilter != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _applyFilters();
+      });
+    }
   }
 
   @override
@@ -74,6 +82,8 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
           category: _category,
           area: _area,
           keyword: _searchKeyword(_searchController.text),
+          type: widget.typeFilter,
+          bedrooms: _bedrooms,
           sort: _sort,
         );
   }
@@ -91,6 +101,7 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
     setState(() {
       _category = null;
       _area = null;
+      _bedrooms = null;
       _sort = ListingSort.newest;
     });
     _applyFilters();
@@ -124,13 +135,17 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
       color: Theme.of(context).colorScheme.primary,
       child: Scaffold(
         appBar: AppBar(
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.location_city_outlined),
-              SizedBox(width: AppSpacing.xs),
+              const Icon(Icons.location_city_outlined),
+              const SizedBox(width: AppSpacing.xs),
               Flexible(
                 child: Text(
-                  ListingCopy.appName,
+                  widget.typeFilter == ListingType.property
+                      ? 'Explore properties'
+                      : widget.typeFilter == ListingType.service
+                      ? 'Local services'
+                      : ListingCopy.appName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -174,8 +189,12 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              ListingCopy.heroHeadline,
+                              user?.name.trim().isNotEmpty == true
+                                  ? 'Hello, ${user!.name.trim()}'
+                                  : ListingCopy.heroHeadline,
                               style: Theme.of(context).textTheme.headlineMedium,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
@@ -183,30 +202,21 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
                               style: Theme.of(context).textTheme.bodyLarge,
                             ),
                             const SizedBox(height: AppSpacing.md),
-                            TextField(
+                            AppSearchField(
                               controller: _searchController,
+                              hintText: ListingCopy.searchPublicListings,
                               onChanged: _scheduleSearch,
                               onSubmitted: (_) {
                                 _searchDebounce?.cancel();
                                 _applyFilters();
                               },
-                              decoration: InputDecoration(
-                                hintText: ListingCopy.searchPublicListings,
-                                prefixIcon: const Icon(Icons.search),
-                                suffixIcon: _searchController.text.isEmpty
-                                    ? null
-                                    : IconButton(
-                                        tooltip: ListingCopy.clearSearch,
-                                        onPressed: _removeSearch,
-                                        icon: const Icon(Icons.close),
-                                      ),
-                                border: const OutlineInputBorder(),
-                                filled: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  vertical: AppSpacing.lg,
-                                ),
-                              ),
-                              style: Theme.of(context).textTheme.titleMedium,
+                              trailing: _searchController.text.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: ListingCopy.clearSearch,
+                                      onPressed: _removeSearch,
+                                      icon: const Icon(Icons.close),
+                                    ),
                             ),
                             const SizedBox(height: AppSpacing.md),
                             Text(
@@ -242,7 +252,11 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
                       bottom: AppSpacing.sm,
                     ),
                     child: Text(
-                      ListingCopy.latestListings,
+                      widget.typeFilter == ListingType.property
+                          ? 'Latest properties'
+                          : widget.typeFilter == ListingType.service
+                          ? 'Latest services'
+                          : ListingCopy.latestListings,
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ),
@@ -268,13 +282,70 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
                     child: Center(child: CircularProgressIndicator()),
                   ),
                 ),
-              SliverToBoxAdapter(
-                child: _closingSections(context, user, isSignedIn),
-              ),
+              if (widget.typeFilter == null)
+                SliverToBoxAdapter(
+                  child: _closingSections(context, user, isSignedIn),
+                ),
               const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
             ],
           ),
         ),
+        bottomNavigationBar:
+            MediaQuery.sizeOf(context).width < AppLayout.wideBreakpoint
+            ? NavigationBar(
+                selectedIndex: widget.typeFilter == ListingType.property
+                    ? 1
+                    : widget.typeFilter == ListingType.service
+                    ? 2
+                    : 0,
+                onDestinationSelected: (index) {
+                  switch (index) {
+                    case 0:
+                      context.go('/');
+                      break;
+                    case 1:
+                      context.go('/explore');
+                      break;
+                    case 2:
+                      context.go('/services');
+                      break;
+                    case 3:
+                      context.go('/favorites');
+                      break;
+                    case 4:
+                      context.go('/chat');
+                      break;
+                  }
+                },
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.home_outlined),
+                    selectedIcon: Icon(Icons.home),
+                    label: 'Home',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.apartment_outlined),
+                    selectedIcon: Icon(Icons.apartment),
+                    label: 'Properties',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.handyman_outlined),
+                    selectedIcon: Icon(Icons.handyman),
+                    label: 'Services',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.favorite_border),
+                    selectedIcon: Icon(Icons.favorite),
+                    label: 'Saved',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.forum_outlined),
+                    selectedIcon: Icon(Icons.forum),
+                    label: 'Chats',
+                  ),
+                ],
+              )
+            : null,
       ),
     );
   }
@@ -320,6 +391,22 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
           runSpacing: AppSpacing.sm,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
+            if (widget.typeFilter != ListingType.service)
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final count in [1, 2, 3, 4])
+                    AppFilterChip(
+                      label: '$count${count == 4 ? '+' : ''} bed',
+                      selected: _bedrooms == count,
+                      onSelected: (selected) {
+                        setState(() => _bedrooms = selected ? count : null);
+                        _applyFilters();
+                      },
+                    ),
+                ],
+              ),
             ConstrainedBox(
               constraints: const BoxConstraints(
                 minWidth: AppLayout.filterMinWidth,
@@ -427,43 +514,56 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
     bool isSignedIn,
   ) => SliverToBoxAdapter(
     child: featured.when(
-      data: (listings) => listings.isEmpty
-          ? const SizedBox.shrink()
-          : _content(
-              context,
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      top: AppSpacing.lg,
-                      bottom: AppSpacing.sm,
-                    ),
-                    child: Text(
-                      ListingCopy.featuredListings,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                  ),
-                  SizedBox(
-                    height: AppLayout.featuredCardHeight,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: listings.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(width: AppSpacing.sm),
-                      itemBuilder: (context, index) => SizedBox(
-                        width: AppLayout.featuredCardWidth,
-                        child: ListingCard(
-                          listing: listings[index],
-                          isSignedIn: isSignedIn,
-                          enableHero: false,
-                        ),
+      data: (listings) {
+        final visible = widget.typeFilter == null
+            ? listings
+            : listings
+                  .where((listing) => listing.type == widget.typeFilter)
+                  .toList(growable: false);
+        return visible.isEmpty
+            ? const SizedBox.shrink()
+            : _content(
+                context,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        top: AppSpacing.lg,
+                        bottom: AppSpacing.sm,
+                      ),
+                      child: Text(
+                        ListingCopy.featuredListings,
+                        style: Theme.of(context).textTheme.headlineSmall,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (
+                            var index = 0;
+                            index < visible.length;
+                            index++
+                          ) ...[
+                            if (index > 0) const SizedBox(width: AppSpacing.sm),
+                            SizedBox(
+                              width: AppLayout.featuredCardWidth,
+                              child: ListingCard(
+                                listing: visible[index],
+                                isSignedIn: isSignedIn,
+                                enableHero: false,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+      },
       error: (error, stackTrace) => _content(
         context,
         ErrorView(
@@ -474,17 +574,26 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
       ),
       loading: () => _content(
         context,
-        SizedBox(
-          height: AppLayout.featuredCardHeight,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: 3,
-            separatorBuilder: (context, index) =>
-                const SizedBox(width: AppSpacing.sm),
-            itemBuilder: (context, index) => SizedBox(
-              width: AppLayout.featuredCardWidth,
-              child: const _ListingSkeleton(),
-            ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              SizedBox(
+                width: AppLayout.featuredCardWidth,
+                child: AppLoadingShimmerCard(),
+              ),
+              SizedBox(width: AppSpacing.sm),
+              SizedBox(
+                width: AppLayout.featuredCardWidth,
+                child: AppLoadingShimmerCard(),
+              ),
+              SizedBox(width: AppSpacing.sm),
+              SizedBox(
+                width: AppLayout.featuredCardWidth,
+                child: AppLoadingShimmerCard(),
+              ),
+            ],
           ),
         ),
       ),
@@ -696,6 +805,17 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
     if (browse.area != null) {
       chips.add(InputChip(label: Text(browse.area!), onDeleted: _removeArea));
     }
+    if (browse.bedrooms != null) {
+      chips.add(
+        InputChip(
+          label: Text('${browse.bedrooms}+ bedrooms'),
+          onDeleted: () {
+            setState(() => _bedrooms = null);
+            _applyFilters();
+          },
+        ),
+      );
+    }
     if (chips.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.sm),
@@ -728,23 +848,34 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
         ];
       }
       final phoneLayout =
-          MediaQuery.sizeOf(context).width < AppLayout.phoneBreakpoint;
+          MediaQuery.sizeOf(context).width < AppLayout.wideBreakpoint;
+      if (phoneLayout) {
+        return [
+          _gridPadding(
+            SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: ListingCard(
+                    listing: value.items[index],
+                    isSignedIn: isSignedIn,
+                  ),
+                ),
+                childCount: value.items.length,
+              ),
+            ),
+          ),
+        ];
+      }
       return [
         _gridPadding(
           SliverGrid(
-            gridDelegate: phoneLayout
-                ? const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisExtent: AppLayout.listingGridCardHeight,
-                    crossAxisSpacing: AppSpacing.sm,
-                    mainAxisSpacing: AppSpacing.sm,
-                  )
-                : const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 320,
-                    mainAxisExtent: AppLayout.listingGridWideCardHeight,
-                    crossAxisSpacing: AppSpacing.md,
-                    mainAxisSpacing: AppSpacing.md,
-                  ),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 320,
+              crossAxisSpacing: AppSpacing.md,
+              mainAxisSpacing: AppSpacing.md,
+              childAspectRatio: 0.72,
+            ),
             delegate: SliverChildBuilderDelegate((context, index) {
               final listing = value.items[index];
               return ListingCard(listing: listing, isSignedIn: isSignedIn);
@@ -765,26 +896,28 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
     ],
     loading: () => [
       _gridPadding(
-        SliverGrid(
-          gridDelegate:
-              MediaQuery.sizeOf(context).width < AppLayout.phoneBreakpoint
-              ? const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisExtent: AppLayout.listingGridCardHeight,
-                  crossAxisSpacing: AppSpacing.sm,
-                  mainAxisSpacing: AppSpacing.sm,
-                )
-              : const SliverGridDelegateWithMaxCrossAxisExtent(
+        MediaQuery.sizeOf(context).width < AppLayout.wideBreakpoint
+            ? SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => const Padding(
+                    padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: AppLoadingShimmerCard(),
+                  ),
+                  childCount: 6,
+                ),
+              )
+            : SliverGrid(
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 320,
-                  mainAxisExtent: AppLayout.listingGridWideCardHeight,
                   crossAxisSpacing: AppSpacing.md,
                   mainAxisSpacing: AppSpacing.md,
+                  childAspectRatio: 0.72,
                 ),
-          delegate: SliverChildBuilderDelegate(
-            (context, index) => const _ListingSkeleton(),
-            childCount: 6,
-          ),
-        ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => const AppLoadingShimmerCard(),
+                  childCount: 6,
+                ),
+              ),
       ),
     ],
   );
@@ -815,34 +948,6 @@ class _PublicListingsScreenState extends ConsumerState<PublicListingsScreen> {
 
   String _errorMessage(Object error) =>
       error is AppException ? error.message : ListingCopy.publicListingsError;
-}
-
-class _ListingSkeleton extends StatelessWidget {
-  const _ListingSkeleton();
-
-  @override
-  Widget build(BuildContext context) => Card(
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      children: [
-        const Expanded(child: ShimmerBox()),
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const ShimmerBox(height: AppSpacing.md),
-              const SizedBox(height: AppSpacing.sm),
-              const ShimmerBox(
-                height: AppSpacing.md,
-                width: AppLayout.skeletonShortWidth,
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 enum _AccountAction {

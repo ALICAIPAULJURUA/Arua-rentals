@@ -76,6 +76,89 @@ void main() {
     });
   });
 
+  test('loads exact platform totals only for a trusted super admin', () async {
+    final requests = <http.Request>[];
+    final counts = <String, int>{
+      'profiles:': 100,
+      'profiles:tenant': 70,
+      'profiles:landlord': 12,
+      'profiles:provider': 10,
+      'profiles:admin': 6,
+      'profiles:super_admin': 2,
+      'listings:': 45,
+      'listings:pending': 5,
+      'listings:approved': 35,
+      'listings:rejected': 5,
+    };
+    final client = _makeClient((request) async {
+      requests.add(request);
+      if (request.url.path.endsWith('/auth/v1/token')) {
+        return _authResponse(request, superAdmin: true);
+      }
+      final table = request.url.path.endsWith('/profiles')
+          ? 'profiles'
+          : 'listings';
+      final key = table == 'profiles'
+          ? request.url.queryParameters['role']?.replaceFirst('eq.', '') ?? ''
+          : request.url.queryParameters['status']?.replaceFirst('eq.', '') ??
+                '';
+      return http.Response(
+        '',
+        200,
+        request: request,
+        headers: {'content-range': '*/${counts['$table:$key']}'},
+      );
+    });
+    addTearDown(client.dispose);
+    await _signIn(client);
+    requests.clear();
+
+    final stats = await AdminRepository(client: client).getPlatformAnalytics();
+
+    expect(stats.totalUsers, 100);
+    expect(stats.tenantUsers, 70);
+    expect(stats.landlordUsers, 12);
+    expect(stats.providerUsers, 10);
+    expect(stats.adminUsers, 6);
+    expect(stats.superAdminUsers, 2);
+    expect(stats.totalListings, 45);
+    expect(stats.pendingListings, 5);
+    expect(stats.approvedListings, 35);
+    expect(stats.rejectedListings, 5);
+    expect(requests, hasLength(10));
+    expect(
+      requests.every(
+        (request) =>
+            request.url.path.endsWith('/profiles') ||
+            request.url.path.endsWith('/listings'),
+      ),
+      isTrue,
+    );
+  });
+
+  test(
+    'blocks platform analytics without a trusted super-admin claim',
+    () async {
+      final requests = <http.Request>[];
+      final client = _makeClient((request) async {
+        requests.add(request);
+        if (request.url.path.endsWith('/auth/v1/token')) {
+          return _authResponse(request, superAdmin: false);
+        }
+        return _jsonResponse(request, <Object>[]);
+      });
+      addTearDown(client.dispose);
+      await _signIn(client);
+      requests.clear();
+
+      await expectLater(
+        AdminRepository(client: client).getPlatformAnalytics(),
+        throwsA(isA<AppException>()),
+      );
+      expect(requests, isEmpty);
+    },
+  );
+
   test('validates rejection reasons and sends reviewed request id', () async {
     final requests = <http.Request>[];
     final client = _makeClient((request) async {
@@ -214,6 +297,134 @@ void main() {
     expect(jsonDecode(requests.single.body), {
       'targetUserId': _userId,
       'enabled': true,
+    });
+  });
+
+  test('surfaces the protected Edge Function rejection reason', () async {
+    final client = _makeClient((request) async {
+      if (request.url.path.endsWith('/auth/v1/token')) {
+        return _authResponse(request, admin: false, superAdmin: true);
+      }
+      if (request.url.path.endsWith('/functions/v1/manage-admin-access')) {
+        return _jsonResponse(request, {
+          'error': 'The profile could not be updated. Check super-admin database permissions and try again.',
+        }, status: 409);
+      }
+      return _jsonResponse(request, {
+        'message': 'Unexpected request',
+      }, status: 404);
+    });
+    addTearDown(client.dispose);
+    await _signIn(client);
+
+    await expectLater(
+      AdminRepository(client: client)
+          .setUserAdminAccess(_userId, enabled: true),
+      throwsA(
+        isA<AppException>().having(
+          (error) => error.message,
+          'message',
+          contains('Check super-admin database permissions'),
+        ),
+      ),
+    );
+  });
+
+  test(
+    'surfaces a structured Edge Function message when error is absent',
+    () async {
+      final client = _makeClient((request) async {
+        if (request.url.path.endsWith('/auth/v1/token')) {
+          return _authResponse(request, admin: false, superAdmin: true);
+        }
+        if (request.url.path.endsWith('/functions/v1/manage-admin-access')) {
+          return _jsonResponse(request, {
+            'message': 'The super-admin database upgrade is missing a column.',
+          }, status: 503);
+        }
+        return _jsonResponse(request, {
+          'message': 'Unexpected request',
+        }, status: 404);
+      });
+      addTearDown(client.dispose);
+      await _signIn(client);
+
+      await expectLater(
+        AdminRepository(client: client)
+            .setUserAdminAccess(_userId, enabled: true),
+        throwsA(
+          isA<AppException>().having(
+            (error) => error.message,
+            'message',
+            contains('missing a column'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test('surfaces a plain-text Edge Function error response', () async {
+    final client = _makeClient((request) async {
+      if (request.url.path.endsWith('/auth/v1/token')) {
+        return _authResponse(request, admin: false, superAdmin: true);
+      }
+      if (request.url.path.endsWith('/functions/v1/manage-admin-access')) {
+        return http.Response(
+          'Database schema is not ready.',
+          503,
+          request: request,
+          headers: const {'content-type': 'text/plain'},
+        );
+      }
+      return _jsonResponse(request, {
+        'message': 'Unexpected request',
+      }, status: 404);
+    });
+    addTearDown(client.dispose);
+    await _signIn(client);
+
+    await expectLater(
+      AdminRepository(client: client)
+          .setUserAdminAccess(_userId, enabled: true),
+      throwsA(
+        isA<AppException>().having(
+          (error) => error.message,
+          'message',
+          contains('Database schema is not ready'),
+        ),
+      ),
+    );
+  });
+
+  test('sends admin revocations through the protected Edge Function', () async {
+    final requests = <http.Request>[];
+    final client = _makeClient((request) async {
+      requests.add(request);
+      if (request.url.path.endsWith('/auth/v1/token')) {
+        return _authResponse(request, admin: false, superAdmin: true);
+      }
+      if (request.url.path.endsWith('/functions/v1/manage-admin-access')) {
+        return _jsonResponse(request, {
+          'enabled': false,
+          'targetUserId': _userId,
+          'sessionRefreshRequired': true,
+        });
+      }
+      return _jsonResponse(request, {
+        'message': 'Unexpected request',
+      }, status: 404);
+    });
+    addTearDown(client.dispose);
+    await _signIn(client);
+    requests.clear();
+
+    await AdminRepository(client: client)
+        .setUserAdminAccess(_userId, enabled: false);
+
+    expect(requests, hasLength(1));
+    expect(jsonDecode(requests.single.body), {
+      'targetUserId': _userId,
+      'enabled': false,
     });
   });
 

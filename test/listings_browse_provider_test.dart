@@ -80,6 +80,48 @@ void main() {
     expect(result.keyword, 'room');
     expect(result.sort, ListingSort.priceHighToLow);
   });
+
+  test(
+    'property and service filters exclude the opposite listing type',
+    () async {
+      final client = SupabaseClient(
+        'https://test-project.supabase.co',
+        'sb_publishable_test',
+      );
+      final repository = _PagedListingsRepository(
+        client: client,
+        items: [
+          _listing(0, title: 'Apartment', type: ListingType.property),
+          _listing(1, title: 'Plumber', type: ListingType.service),
+        ],
+      );
+      final container = _container(repository);
+      addTearDown(() => _dispose(container, client));
+
+      await container.read(listingsBrowseProvider.future);
+      await container
+          .read(listingsBrowseProvider.notifier)
+          .applyFilters(type: ListingType.property);
+      final properties = container
+          .read(listingsBrowseProvider)
+          .asData!
+          .value
+          .items;
+      expect(properties, hasLength(1));
+      expect(properties.single.type, ListingType.property);
+
+      await container
+          .read(listingsBrowseProvider.notifier)
+          .applyFilters(type: ListingType.service);
+      final services = container
+          .read(listingsBrowseProvider)
+          .asData!
+          .value
+          .items;
+      expect(services, hasLength(1));
+      expect(services.single.type, ListingType.service);
+    },
+  );
 }
 
 class _PagedListingsRepository extends SupabaseListingsRepository {
@@ -96,11 +138,18 @@ class _PagedListingsRepository extends SupabaseListingsRepository {
     String? category,
     String? area,
     String? keyword,
+    ListingType? type,
+    int? bedrooms,
     ListingSort sort = ListingSort.newest,
   }) async {
     var filtered = items.where((listing) {
       return (category == null || listing.category == category) &&
           (area == null || listing.area == area) &&
+          (type == null || listing.type == type) &&
+          (bedrooms == null ||
+              (bedrooms >= 4
+                  ? (listing.bedrooms ?? 0) >= bedrooms
+                  : listing.bedrooms == bedrooms)) &&
           (keyword == null ||
               listing.searchKeywords.contains(keyword.toLowerCase()));
     }).toList();
@@ -142,6 +191,8 @@ Listing _listing(
   String? title,
   String category = 'Rentals',
   String area = 'Oli',
+  ListingType type = ListingType.property,
+  int? bedrooms,
   int? price,
 }) {
   final listingTitle = title ?? 'Room Listing $index';
@@ -150,7 +201,7 @@ Listing _listing(
     ownerId: 'owner-$index',
     ownerName: 'Listing owner',
     ownerPhone: '+256700000000',
-    type: ListingType.property,
+    type: type,
     category: category,
     title: listingTitle,
     description: 'A test listing.',
@@ -165,6 +216,7 @@ Listing _listing(
     ratingAvg: 0,
     ratingCount: 0,
     isFeatured: false,
+    bedrooms: bedrooms,
     createdAt: DateTime.utc(2026).add(Duration(seconds: index)),
   );
 }
